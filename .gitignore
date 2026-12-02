@@ -4,6 +4,7 @@ extension/dist/
 native-host/target/
 .tmp/
 .local/
+.wrangler/
 .env
 .env.*
 *.log

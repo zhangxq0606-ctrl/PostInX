@@ -8,7 +8,7 @@ last_verified: 2026-12-02
 
 # 当前里程碑
 
-`normal-development` 日常开发态：已完成 `PostInX` v0.1.0 开源仓库、`v0.1.0` Release 发布、静态展示官网（含首屏可交互 X 编辑器演示台）与 GitHub Pages 上线配置。
+`normal-development` 日常开发态：已完成 `PostInX` v0.1.0 开源仓库、`v0.1.0` Release 发布、静态展示官网上线至 `https://postinx.captainxq.me/`，并完成仓库主页与文档收尾同步。
 
 # 已验证能力
 
