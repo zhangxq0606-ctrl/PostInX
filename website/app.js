@@ -1,25 +1,25 @@
 const PRESETS = {
   launch: {
-    zh: '刚把 PostInX 打包上线了：留在 X 输入框里写中文，点一下流式转成地道英文，随时还能无损还原。支持本机 Codex / OpenCode 额度，也支持 DeepSeek Key。https://github.com/zhangxq0606-ctrl/PostInX #BuildInPublic',
+    zh: '刚把 PostInX 装好：留在 X 里写中文，点一下流式转成地道英文，随时还能无损还原。#BuildInPublic',
     en: [
-      'Just shipped PostInX: write in Chinese right inside X, stream it into natural English in one click, and restore your original draft anytime. Works with your local Codex / OpenCode quota or a DeepSeek API key. https://github.com/zhangxq0606-ctrl/PostInX #BuildInPublic',
-      'Built PostInX for anyone who thinks faster in Chinese on X. Click once to stream a natural English draft right in the compose box, or snap back to your Chinese original. Local CLI quota + API key supported. https://github.com/zhangxq0606-ctrl/PostInX #BuildInPublic',
+      'Just set up PostInX: write in Chinese right inside X, stream it into natural English in one click, and restore your original draft anytime. #BuildInPublic',
+      'Built PostInX for thinking faster in Chinese on X — one click streams an idiomatic English draft right in the compose box, with instant restore back. #BuildInPublic',
     ],
     replyTo: '',
   },
   reply: {
-    zh: '深有同感，所以我干脆做了个本地可控的小工具——只替换当前草稿，绝不劫持发送按钮，不满意一秒退回中文继续改。',
+    zh: '深有同感，所以我做了个本地可控的小工具——只替换草稿，绝不代点发送，随时一键退回中文。',
     en: [
-      'Totally agree — that is exactly why I built a lightweight extension that swaps the draft in place without ever hijacking the Post button, with one-click restore back to Chinese.',
-      'Same frustration here. Ended up building a tiny local tool that translates right inside the box, keeps you in control of hitting Post, and restores your original Chinese draft in one click.',
+      'Totally agree — that is why I built a lightweight local tool that swaps the draft in place without hijacking the Post button, with one-click Chinese restore.',
+      'Same frustration here. Ended up building a tiny tool that translates right inside the box, keeps you in control of hitting Post, and restores Chinese in one click.',
     ],
-    replyTo: 'I love posting in English to reach global builders, but auto-translate extensions that hijack the Post button always make me nervous.',
+    replyTo: 'I love posting in English to reach global builders, but extensions that hijack the Post button always make me nervous.',
   },
   note: {
-    zh: '深夜写代码的时候发现，把本地 CLI 的沙箱关紧、断连 2 秒内清干净子进程树，比加十个花哨功能更让人放心 @x_builders',
+    zh: '把本地沙箱关紧、断连 2 秒清干净进程，比加十个花哨功能更让人放心 @x_builders',
     en: [
-      'Late-night lesson while shipping this: locking down the local CLI sandbox and cleaning up child processes within 2 seconds matters way more than ten flashy features @x_builders',
-      'Funny how the real polish in local AI tools is invisible: a zero-tool sandbox and tearing down child processes in under 2 seconds when the browser closes @x_builders',
+      'Locking down the local sandbox and tearing down background processes within 2 seconds matters way more than ten flashy features @x_builders',
+      'Funny how the real polish in local AI tools is invisible: zero-tool isolation and cleaning up child processes in 2 seconds @x_builders',
     ],
     replyTo: '',
   },
@@ -27,34 +27,14 @@ const PRESETS = {
 
 const ENGINE_DETAILS = {
   cli: {
-    badge: 'Native Messaging 通道',
-    meta: '仅限固定扩展 ID 访问',
-    lead: '浏览器按需静默拉起 Rust 宿主，零黑窗、零常驻端口，关闭标签或浏览器即自动清场退出。',
-    bullets: [
-      '自动探测 Codex、Antigravity 与 OpenCode 就绪状态并读取可用模型',
-      '在空临时目录以只读无工具模式启动，严禁读写本地文件或执行终端命令',
-      '本机 CLI 临时报错或未就绪时，可自动切到备用 API Key 继续完成转换',
-    ],
-    midTitle: 'postinx-host.exe（MIT 净室 Rust 宿主）',
-    midDesc: '标准长度帧通信 · 隐藏拉起无黑窗 · 会话池预热',
-    endTitle: 'Codex / Antigravity / OpenCode',
-    endDesc: '纯文本流式吐字 · 2 秒内递归回收全部子进程',
-    showRoster: true,
+    title2: '本机沙箱静默转写',
+    desc2: '浏览器按需静默拉起，在空目录只读运行，绝不碰本地文件或黑窗闪烁。',
+    showCliList: true,
   },
   api: {
-    badge: 'HTTPS SSE 直连',
-    meta: '零本地宿主独立运行',
-    lead: '不装 Rust 宿主、不装本机 CLI 也能独立运行，填入 DeepSeek 或任意 OpenAI 兼容接口即可出字。',
-    bullets: [
-      'API Key 仅保存在扩展本地存储，绝不注入网页或上传仓库',
-      '同样具备回复原帖只读语境提取、280 字符配额自适应与防竞态取消',
-      '支持实时调整模型名与接口地址，适配各类中转与开源模型服务',
-    ],
-    midTitle: '扩展 Service Worker（chrome.storage.local）',
-    midDesc: '组装精简地道口语提示词 · 独立持有本地密钥',
-    endTitle: 'DeepSeek / OpenAI 兼容接口',
-    endDesc: 'HTTPS SSE 流式直连 · 写入失败自动剪贴板兜底',
-    showRoster: false,
+    title2: '本地密钥直接请求',
+    desc2: 'API Key 仅保存在浏览器本地，支持 DeepSeek 与任意 OpenAI 兼容接口。',
+    showCliList: false,
   },
 };
 
@@ -86,7 +66,7 @@ meterProgress.style.strokeDasharray = `${CIRCUMFERENCE}`;
 
 function autoGrowInput() {
   input.style.height = 'auto';
-  input.style.height = `${Math.max(96, input.scrollHeight)}px`;
+  input.style.height = `${Math.max(64, input.scrollHeight)}px`;
 }
 
 function updateCharMeter() {
@@ -96,6 +76,16 @@ function updateCharMeter() {
   meterProgress.style.strokeDashoffset = `${CIRCUMFERENCE * (1 - ratio)}`;
   charMeter.classList.toggle('is-over', !isPremium && len > 280);
   autoGrowInput();
+}
+
+function setStatus(text) {
+  if (!text) {
+    stageStatus.hidden = true;
+    stageStatus.textContent = '';
+    return;
+  }
+  stageStatus.hidden = false;
+  stageStatus.textContent = text;
 }
 
 function stopStream() {
@@ -135,9 +125,7 @@ function loadPreset(name) {
     btn.setAttribute('aria-selected', selected ? 'true' : 'false');
   });
 
-  stageStatus.textContent = preset.replyTo
-    ? '已提取被回复原帖语境。点击「译」体验回复口吻转换。'
-    : '点击「译」体验原地流式替换与还原，也可以直接在框内改字试译。';
+  setStatus('');
   updateCharMeter();
 }
 
@@ -161,7 +149,7 @@ function runStream(targetText, statusDone) {
   const tokens = targetText.split(' ');
   let idx = 0;
   input.value = '';
-  stageStatus.textContent = '正在原地流式写入地道英文…（输入框随时手动编辑会自动停止覆盖）';
+  setStatus('正在原地流式写入英文…');
 
   streamTimer = setInterval(() => {
     idx += 1;
@@ -170,9 +158,9 @@ function runStream(targetText, statusDone) {
     if (idx >= tokens.length) {
       stopStream();
       setButtonState(true);
-      stageStatus.textContent = statusDone;
+      setStatus(statusDone);
     }
-  }, 42);
+  }, 40);
 }
 
 translateBtn.addEventListener('click', () => {
@@ -183,16 +171,15 @@ translateBtn.addEventListener('click', () => {
     rewriteIndex += 1;
   }
   const target = buildDemoTranslation(backupZh, rewriteIndex);
-  const customNote = backupZh.trim() === PRESETS[activePreset].zh.trim()
-    ? '转换完成：可点「还原中文」无损退回原稿，或点「重写」换一版表达。'
-    : '离线演示模式已模拟流式写回并保留 @/#/链接；实际扩展将直连你的模型生成完整译文。';
-  runStream(target, customNote);
+  const doneText = backupZh.trim() === PRESETS[activePreset].zh.trim()
+    ? '转换完成，可点「还原中文」退回原稿或点「重写」。'
+    : '离线演示模式已模拟转换；正式插件将直连你的模型。';
+  runStream(target, doneText);
 });
 
 rewriteBtn.addEventListener('click', () => {
   rewriteIndex += 1;
-  const target = buildDemoTranslation(backupZh, rewriteIndex);
-  runStream(target, '已为你生成另一版自然表达，仍可随时一键还原中文。');
+  runStream(buildDemoTranslation(backupZh, rewriteIndex), '已生成新版本表达，仍可随时一键还原中文。');
 });
 
 restoreBtn.addEventListener('click', () => {
@@ -200,13 +187,13 @@ restoreBtn.addEventListener('click', () => {
   input.value = backupZh;
   setButtonState(false);
   updateCharMeter();
-  stageStatus.textContent = '已无损还原中文原稿，原有格式与符号完整保留。';
+  setStatus('已无损还原中文原稿。');
 });
 
 input.addEventListener('input', () => {
   if (streamTimer !== null) {
     stopStream();
-    stageStatus.textContent = '检测到你手动编辑了内容，已停止流式覆盖把控制权交还给你。';
+    setStatus('检测到手动编辑，已停止流式覆盖。');
   }
   if (!isTranslated) {
     backupZh = input.value;
@@ -222,7 +209,7 @@ input.addEventListener('keydown', (e) => {
 });
 
 postDemoBtn.addEventListener('click', () => {
-  stageStatus.textContent = '演示提示：真实插件同样只把译文写进输入框，Post 按钮永远留给你亲自点击确认。';
+  setStatus('演示提示：正式插件同样由你手动确认才发布，绝不代点发送。');
 });
 
 premiumToggle.addEventListener('click', () => {
@@ -236,16 +223,10 @@ document.querySelectorAll('.preset-btn').forEach((btn) => {
   btn.addEventListener('click', () => loadPreset(btn.dataset.preset));
 });
 
-// Section 2: dual-engine switcher
-const traceBadge = document.getElementById('traceModeBadge');
-const traceMeta = document.getElementById('traceModeMeta');
-const engineLead = document.getElementById('engineLead');
-const engineBullets = document.getElementById('engineBullets');
-const traceMidTitle = document.getElementById('traceMidTitle');
-const traceMidDesc = document.getElementById('traceMidDesc');
-const traceEndTitle = document.getElementById('traceEndTitle');
-const traceEndDesc = document.getElementById('traceEndDesc');
-const cliRoster = document.getElementById('cliRoster');
+// Dual-engine toggle
+const flowTitle2 = document.getElementById('flowTitle2');
+const flowDesc2 = document.getElementById('flowDesc2');
+const supportStrip = document.getElementById('supportStrip');
 
 document.querySelectorAll('.engine-tab').forEach((tab) => {
   tab.addEventListener('click', () => {
@@ -256,41 +237,19 @@ document.querySelectorAll('.engine-tab').forEach((tab) => {
       t.classList.toggle('is-active', active);
       t.setAttribute('aria-selected', active ? 'true' : 'false');
     });
-    traceBadge.textContent = cfg.badge;
-    traceMeta.textContent = cfg.meta;
-    engineLead.textContent = cfg.lead;
-    engineBullets.innerHTML = cfg.bullets.map((b) => `<li>${b}</li>`).join('');
-    traceMidTitle.textContent = cfg.midTitle;
-    traceMidDesc.textContent = cfg.midDesc;
-    traceEndTitle.textContent = cfg.endTitle;
-    traceEndDesc.textContent = cfg.endDesc;
-    cliRoster.hidden = !cfg.showRoster;
+    flowTitle2.textContent = cfg.title2;
+    flowDesc2.textContent = cfg.desc2;
+    supportStrip.hidden = !cfg.showCliList;
   });
 });
 
-// Copy install command
-const copyCmdBtn = document.getElementById('copyCmdBtn');
-const installCmd = document.getElementById('installCmd');
-copyCmdBtn.addEventListener('click', async () => {
-  try {
-    await navigator.clipboard.writeText(installCmd.textContent.trim());
-    copyCmdBtn.textContent = '已复制';
-    setTimeout(() => {
-      copyCmdBtn.textContent = '复制命令';
-    }, 1800);
-  } catch {
-    copyCmdBtn.textContent = '请手动复制';
-  }
-});
-
-// Topbar subtle separation on scroll
 function syncTopbar() {
   topbar.classList.toggle('is-scrolled', window.scrollY > 18);
 }
 window.addEventListener('scroll', syncTopbar, { passive: true });
 syncTopbar();
 
-// Desktop inertia-assisted smooth wheel scrolling (yields immediately to user controls)
+// Desktop inertia-assisted smooth wheel scroll
 (() => {
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
   const finePointer = window.matchMedia('(pointer: fine)');
@@ -336,7 +295,7 @@ syncTopbar();
 
   window.addEventListener('wheel', (e) => {
     if (e.ctrlKey || e.metaKey) return;
-    if (e.target && e.target.closest('textarea, code, [data-native-scroll]')) return;
+    if (e.target && e.target.closest('textarea, [data-native-scroll]')) return;
     e.preventDefault();
     if (rafId === null) {
       currentY = window.scrollY;
@@ -363,7 +322,7 @@ syncTopbar();
       if (!el) return;
       e.preventDefault();
       currentY = window.scrollY;
-      targetY = Math.max(0, Math.min(maxScroll(), el.getBoundingClientRect().top + window.scrollY));
+      targetY = Math.max(0, Math.min(maxScroll(), el.getBoundingClientRect().top + window.scrollY - 76));
       if (rafId === null) {
         lastTime = 0;
         rafId = requestAnimationFrame(step);

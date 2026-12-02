@@ -4,24 +4,24 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PostInX — 在 X 用中文写推，一键成地道英文</title>
-  <meta name="description" content="PostInX 是一款开源的桌面端 Chrome / Edge 扩展：留在 X 发帖与回复框内将中文草稿流式转为地道英文，随时一键无损还原中文。支持复用本机 AI CLI 额度或直连 OpenAI 兼容 API。" />
+  <meta name="description" content="PostInX 是一款开源 Chrome / Edge 扩展：留在 X 发帖框内将中文草稿流式转为地道英文，随时无损还原中文。支持复用本机 AI CLI 额度或直连 API Key。" />
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
   <header class="topbar" id="topbar">
     <div class="container topbar-inner">
       <a class="brand" href="#top" aria-label="PostInX 首页">
-        <img src="./icon.svg" width="28" height="28" alt="" aria-hidden="true" />
+        <img src="./icon.svg" width="26" height="26" alt="" aria-hidden="true" />
         <span class="brand-name">PostInX</span>
       </a>
       <nav class="nav" aria-label="主导航">
-        <a href="#playground">在线试玩</a>
-        <a href="#engines">双引擎</a>
-        <a href="#guarantees">安全边界</a>
+        <a href="#playground">试玩</a>
+        <a href="#engines">驱动</a>
+        <a href="#guarantees">保障</a>
         <a href="#install">安装</a>
         <a class="nav-cta" href="https://github.com/zhangxq0606-ctrl/PostInX" target="_blank" rel="noopener noreferrer">GitHub</a>
       </nav>
@@ -30,23 +30,19 @@
 
   <main id="top">
     <section class="hero" id="playground">
-      <div class="hero-backdrop" aria-hidden="true">
-        <span class="backdrop-word">POST IN 𝕏</span>
-      </div>
-
       <div class="container hero-inner">
         <div class="hero-copy">
-          <div class="eyebrow">Chrome / Edge MV3 · MIT Open Source · v0.1.0</div>
+          <div class="eyebrow">Chrome / Edge 扩展 · MIT 开源 · v0.1.0</div>
           <h1>用中文写推，一键成地道英文</h1>
-          <p class="hero-subtitle">留在熟悉的 X 发帖框里直接流式转换、微调与无损还原。不用背 API 账单，也能复用你本机已登录的 AI CLI 额度。</p>
+          <p class="hero-subtitle">留在熟悉的 X 输入框里直接转换与还原中文，可用本机 AI CLI 额度，也可填 Key 直连。</p>
         </div>
 
         <div class="stage-shell" aria-label="PostInX 交互演示台">
-          <div class="stage-controls">
-            <div class="preset-group" role="tablist" aria-label="选择演示草稿">
+          <div class="stage-bar">
+            <div class="preset-tabs" role="tablist" aria-label="选择演示草稿">
               <button type="button" class="preset-btn is-active" data-preset="launch" role="tab" aria-selected="true">发帖草稿</button>
               <button type="button" class="preset-btn" data-preset="reply" role="tab" aria-selected="false">回复语境</button>
-              <button type="button" class="preset-btn" data-preset="note" role="tab" aria-selected="false">产品碎碎念</button>
+              <button type="button" class="preset-btn" data-preset="note" role="tab" aria-selected="false">日常想法</button>
             </div>
             <button type="button" class="premium-toggle" id="premiumToggle" aria-pressed="false">
               <span class="toggle-dot" aria-hidden="true"></span>
@@ -58,10 +54,7 @@
             <div class="reply-context" id="replyContext" hidden>
               <div class="reply-thread-line" aria-hidden="true"></div>
               <div class="reply-body">
-                <div class="reply-meta">
-                  <strong>@indie_maker</strong>
-                  <span>· 回复对象原帖参考</span>
-                </div>
+                <div class="reply-meta"><strong>@indie_maker</strong> · 回复对象原帖</div>
                 <p id="replySourceText"></p>
               </div>
             </div>
@@ -70,12 +63,12 @@
               <div class="avatar" aria-hidden="true">中</div>
               <div class="composer-main">
                 <label class="sr-only" for="composerInput">演示发帖输入框</label>
-                <textarea id="composerInput" rows="4" spellcheck="false"></textarea>
+                <textarea id="composerInput" rows="2" spellcheck="false"></textarea>
 
                 <div class="composer-toolbar">
                   <div class="toolbar-left">
                     <button type="button" class="x-btn x-btn-primary" id="translateBtn">
-                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/>
                       </svg>
                       <span id="translateBtnLabel">译</span>
@@ -83,12 +76,12 @@
 
                     <button type="button" class="x-btn x-btn-ghost" id="restoreBtn" hidden>还原中文</button>
                     <button type="button" class="x-btn x-btn-ghost" id="rewriteBtn" hidden>重写</button>
-                    <span class="shortcut-tip">快捷键 Alt + T</span>
+                    <span class="shortcut-tip" id="shortcutTip">Alt + T</span>
                   </div>
 
                   <div class="toolbar-right">
                     <div class="char-meter" id="charMeter" title="280 字符配额参考">
-                      <svg class="meter-ring" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+                      <svg class="meter-ring" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
                         <circle class="meter-track" cx="12" cy="12" r="9" />
                         <circle class="meter-progress" id="meterProgress" cx="12" cy="12" r="9" />
                       </svg>
@@ -98,7 +91,7 @@
                   </div>
                 </div>
 
-                <div class="stage-status" id="stageStatus" role="status" aria-live="polite">点击「译」体验原地流式替换与还原，也可以直接在框内改字试译。</div>
+                <div class="stage-status" id="stageStatus" role="status" aria-live="polite" hidden></div>
               </div>
             </div>
           </div>
@@ -106,14 +99,14 @@
 
         <div class="hero-actions">
           <a class="btn-download" href="https://github.com/zhangxq0606-ctrl/PostInX/releases/download/v0.1.0/postinx-win-x64.zip">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/>
             </svg>
             <span>下载 Windows 版 v0.1.0</span>
           </a>
           <a class="btn-secondary" href="https://github.com/zhangxq0606-ctrl/PostInX" target="_blank" rel="noopener noreferrer">
-            <span>查看 GitHub 源码</span>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <span>GitHub 源码</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M7 17 17 7"/><path d="M7 7h10v10"/>
             </svg>
           </a>
@@ -121,146 +114,116 @@
       </div>
     </section>
 
-    <section class="section section-engines" id="engines">
-      <div class="container split-layout">
-        <div class="split-copy">
-          <p class="section-kicker">双通道引擎</p>
-          <h2>既能零 API 费，也能开箱即用</h2>
-          <p class="section-desc">如果你电脑上已经登录了本地 AI 命令行工具，扩展直接通过独立 Rust 宿主调用现有额度；如果换了一台电脑什么都没装，填一个 OpenAI 兼容 API Key 也能跑得一样顺手。</p>
+    <section class="section" id="engines">
+      <div class="container">
+        <div class="centered-head">
+          <p class="section-kicker">双通道驱动</p>
+          <h2>零 API 费，也能开箱即用</h2>
+          <p class="section-lead">有本机 AI 工具直接复用现有额度；换电脑没环境时，填一个 API Key 照样出字，支持失败自动兜底切换。</p>
 
-          <div class="engine-switch" role="tablist" aria-label="切换通道说明">
+          <div class="engine-switch" role="tablist" aria-label="切换驱动方式">
             <button type="button" class="engine-tab is-active" data-engine="cli" role="tab" aria-selected="true">本机 CLI 额度</button>
             <button type="button" class="engine-tab" data-engine="api" role="tab" aria-selected="false">API Key 直连</button>
           </div>
+        </div>
 
-          <div class="engine-summary" id="engineSummary">
-            <p class="engine-lead" id="engineLead">浏览器按需静默拉起 Rust 宿主，零黑窗、零常驻端口，关闭标签或浏览器即自动清场退出。</p>
-            <ul class="engine-bullets" id="engineBullets">
-              <li>自动探测 Codex、Antigravity 与 OpenCode 就绪状态并读取可用模型</li>
-              <li>在空临时目录以只读无工具模式启动，严禁读写本地文件或执行终端命令</li>
-              <li>本机 CLI 临时报错或未就绪时，可自动切到备用 API Key 继续完成转换</li>
-            </ul>
+        <div class="flow-canvas" aria-live="polite">
+          <div class="flow-step">
+            <span class="flow-num">01</span>
+            <h3>留在 X 框写中文</h3>
+            <p id="flowDesc1">自动备份中文原稿；若在回复别人，顺带参考原帖语境。</p>
+          </div>
+          <div class="flow-arrow" aria-hidden="true">→</div>
+          <div class="flow-step">
+            <span class="flow-num">02</span>
+            <h3 id="flowTitle2">本机沙箱静默转写</h3>
+            <p id="flowDesc2">浏览器按需静默拉起，在空目录只读运行，绝不碰本地文件或黑窗闪烁。</p>
+          </div>
+          <div class="flow-arrow" aria-hidden="true">→</div>
+          <div class="flow-step">
+            <span class="flow-num">03</span>
+            <h3>原地流式替换预览</h3>
+            <p id="flowDesc3">英文逐字写回输入框，满意再点发布，随时一键退回中文。</p>
           </div>
         </div>
 
-        <div class="trace-stage" aria-label="通道数据流示意">
-          <div class="trace-header">
-            <span class="trace-label" id="traceModeBadge">Native Messaging 通道</span>
-            <span class="trace-meta" id="traceModeMeta">仅限固定扩展 ID 访问</span>
+        <div class="support-strip" id="supportStrip">
+          <div class="support-col">
+            <strong>Codex</strong>
+            <span>复用本机已登录订阅额度</span>
           </div>
-
-          <div class="trace-pipeline" id="tracePipeline">
-            <div class="trace-node">
-              <span class="node-step">01</span>
-              <div class="node-info">
-                <strong>x.com 发帖框（主世界写回）</strong>
-                <span>采集草稿与回复语境，备份中文原稿对象</span>
-              </div>
-            </div>
-            <div class="trace-connector" aria-hidden="true"></div>
-            <div class="trace-node is-accent" id="traceMiddleNode">
-              <span class="node-step">02</span>
-              <div class="node-info">
-                <strong id="traceMidTitle">postinx-host.exe（MIT 净室 Rust 宿主）</strong>
-                <span id="traceMidDesc">标准长度帧通信 · 隐藏拉起无黑窗 · 会话池预热</span>
-              </div>
-            </div>
-            <div class="trace-connector" aria-hidden="true"></div>
-            <div class="trace-node" id="traceTargetNode">
-              <span class="node-step">03</span>
-              <div class="node-info">
-                <strong id="traceEndTitle">Codex / Antigravity / OpenCode</strong>
-                <span id="traceEndDesc">纯文本流式吐字 · 2 秒内递归回收全部子进程</span>
-              </div>
-            </div>
+          <div class="support-col">
+            <strong>Antigravity</strong>
+            <span>纯文本隔离运行无工具权限</span>
           </div>
-
-          <div class="cli-roster" id="cliRoster">
-            <div class="cli-row">
-              <span class="cli-name">Codex</span>
-              <span class="cli-detail">app-server 长会话 · 只读沙箱</span>
-            </div>
-            <div class="cli-row">
-              <span class="cli-name">Antigravity</span>
-              <span class="cli-detail">ACP 标准协议 · 禁用文件与终端工具</span>
-            </div>
-            <div class="cli-row">
-              <span class="cli-name">OpenCode</span>
-              <span class="cli-detail">ACP 标准协议 · 自动同步模型列表</span>
-            </div>
+          <div class="support-col">
+            <strong>OpenCode</strong>
+            <span>自动识别可用模型与状态</span>
           </div>
         </div>
       </div>
     </section>
 
-    <section class="section section-guarantees" id="guarantees">
+    <section class="section" id="guarantees">
       <div class="container">
         <div class="section-head">
-          <p class="section-kicker">工程与体验边界</p>
-          <h2>把主动权彻底留在你自己手里</h2>
+          <p class="section-kicker">体验边界</p>
+          <h2>把主动权留给你自己</h2>
         </div>
 
         <ol class="spine-list">
           <li class="spine-item">
             <span class="spine-num">01</span>
-            <div class="spine-title">绝不代点发送按钮</div>
-            <p class="spine-text">转换完的英文只写进输入框给你预览、修改或点重写；确认满意后由你亲自点 X 的 Post 按钮，杜绝误发社死。</p>
+            <div class="spine-title">绝不代点发送</div>
+            <p class="spine-text">英文只写回框里给你看、给你改，确认后再亲自点 Post。</p>
           </li>
           <li class="spine-item">
             <span class="spine-num">02</span>
-            <div class="spine-title">随时一键无损退回中文</div>
-            <p class="spine-text">保留原稿完整字符串与换行结构，包括 @ 提及、#话题、链接与代码片段；转换途中只要你手动编辑，立刻停止覆盖以免打断思路。</p>
+            <div class="spine-title">随时无损还原</div>
+            <p class="spine-text">完整保留 @ 提及、# 话题、链接与换行，一点退回中文原稿。</p>
           </li>
           <li class="spine-item">
             <span class="spine-num">03</span>
-            <div class="spine-title">适配新旧两代 X 编辑器</div>
-            <p class="spine-text">通过主世界直连新版原生文本框事件与旧版 Draft.js 编辑器状态，写回后即时核验内容与发布按钮状态；异常时自动复制到剪贴板兜底。</p>
+            <div class="spine-title">防覆盖防丢失</div>
+            <p class="spine-text">出字途中手动改字立刻让权停写；写回异常自动进剪贴板兜底。</p>
           </li>
           <li class="spine-item">
             <span class="spine-num">04</span>
-            <div class="spine-title">本地密钥不跨界、进程不残留</div>
-            <p class="spine-text">API Key 仅保存在扩展本地存储，绝不注入页面；Rust 宿主严格绑定扩展 ID，关闭浏览器后 2 秒内彻底清理全部子进程树。</p>
+            <div class="spine-title">断连立即清场</div>
+            <p class="spine-text">密钥仅留本地浏览器；关掉浏览器后 2 秒内彻底回收后台进程。</p>
           </li>
         </ol>
       </div>
     </section>
 
-    <section class="section section-install" id="install">
+    <section class="section" id="install">
       <div class="container">
         <div class="section-head">
-          <p class="section-kicker">Windows 快速上手</p>
-          <h2>一分钟装好，立刻在 X 开写</h2>
+          <p class="section-kicker">Windows 上手</p>
+          <h2>三步装好，立刻在 X 开写</h2>
         </div>
 
         <div class="steps-canvas">
           <div class="step-col">
-            <span class="step-index">Step 01</span>
-            <h3>下载并解压发行包</h3>
-            <p>下载 <code>postinx-win-x64.zip</code> 并解压到本地目录，内含浏览器扩展目录、Rust 单文件宿主与一键注册脚本。</p>
+            <span class="step-index">01</span>
+            <h3>下载并解压</h3>
+            <p>下载 Windows 安装包并解压到任意本地目录。</p>
           </div>
           <div class="step-col">
-            <span class="step-index">Step 02</span>
-            <h3>浏览器加载已解压扩展</h3>
-            <p>打开 Chrome 或 Edge 扩展管理页，启用右上角「开发者模式」，选择加载解压包内的 <code>extension</code> 文件夹即可亮起图标。</p>
+            <span class="step-index">02</span>
+            <h3>加载浏览器扩展</h3>
+            <p>Chrome / Edge 扩展页打开开发者模式，加载解压出的扩展文件夹。</p>
           </div>
           <div class="step-col">
-            <span class="step-index">Step 03</span>
-            <h3>启用本机 CLI 或填 Key</h3>
-            <p>双击注册脚本 <code>install-win.bat</code> 即可复用本机 CLI；或直接在扩展弹窗切到 API Key 通道填入密钥保存。</p>
+            <span class="step-index">03</span>
+            <h3>选择驱动并启用</h3>
+            <p>要用本机 CLI 就双击一键注册脚本；用 API Key 直接在弹窗填入即可。</p>
           </div>
-        </div>
-
-        <div class="command-strip">
-          <div class="command-text">
-            <span class="command-label">PowerShell 注册本机宿主（如需卸载运行同目录 uninstall-win.ps1）：</span>
-            <code id="installCmd">powershell -NoProfile -ExecutionPolicy Bypass -File native-host\install-win.ps1</code>
-          </div>
-          <button type="button" class="copy-cmd-btn" id="copyCmdBtn">复制命令</button>
         </div>
 
         <div class="closing-cta">
           <a class="btn-download" href="https://github.com/zhangxq0606-ctrl/PostInX/releases/download/v0.1.0/postinx-win-x64.zip">下载 PostInX v0.1.0 (Win x64)</a>
-          <a class="btn-secondary" href="https://github.com/zhangxq0606-ctrl/PostInX/releases" target="_blank" rel="noopener noreferrer">查看全部 Releases</a>
+          <a class="btn-secondary" href="https://github.com/zhangxq0606-ctrl/PostInX/blob/main/docs/OPERATIONS.md" target="_blank" rel="noopener noreferrer">安装与排障指南</a>
         </div>
       </div>
     </section>
@@ -269,12 +232,12 @@
   <footer class="footer">
     <div class="container footer-inner">
       <div class="footer-brand">
-        <img src="./icon.svg" width="22" height="22" alt="" aria-hidden="true" />
+        <img src="./icon.svg" width="20" height="20" alt="" aria-hidden="true" />
         <span>PostInX · MIT Open Source</span>
       </div>
       <div class="footer-links">
-        <a href="https://github.com/zhangxq0606-ctrl/PostInX" target="_blank" rel="noopener noreferrer">GitHub 仓库</a>
-        <a href="https://github.com/zhangxq0606-ctrl/PostInX/blob/main/docs/OPERATIONS.md" target="_blank" rel="noopener noreferrer">排障文档</a>
+        <a href="https://github.com/zhangxq0606-ctrl/PostInX" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://github.com/zhangxq0606-ctrl/PostInX/releases" target="_blank" rel="noopener noreferrer">Releases</a>
         <a href="https://github.com/zhangxq0606-ctrl/PostInX/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT 协议</a>
       </div>
     </div>
