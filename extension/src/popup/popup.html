@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PostInX 设置</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <main class="panel">
+    <header class="header">
+      <div class="header-main">
+        <h1 class="title">PostInX</h1>
+        <span class="subtitle">中文草稿 → 地道英文</span>
+      </div>
+      <span class="badge">v0.1.0</span>
+    </header>
+
+    <section class="card stack-sm">
+      <div class="segmented" role="tablist" aria-label="转换引擎">
+        <button type="button" class="seg-btn" id="mode-native" role="tab" data-mode="native">本机 CLI 额度</button>
+        <button type="button" class="seg-btn" id="mode-api" role="tab" data-mode="api">API Key 直连</button>
+      </div>
+
+      <div id="native-panel" class="stack-sm">
+        <div class="label-row">
+          <span class="label">选择本机 CLI（点选即用）</span>
+          <button type="button" class="link-btn" id="detect-cli-btn">重检</button>
+        </div>
+
+        <div class="cli-list" id="cli-status-list" role="radiogroup" aria-label="本机 CLI 列表"></div>
+
+        <div class="field">
+          <div class="label-row">
+            <label for="native-model">模型（留空使用 CLI 默认）</label>
+            <button type="button" class="link-btn" id="load-models-btn">读取列表</button>
+          </div>
+          <input
+            id="native-model"
+            list="native-model-list"
+            type="text"
+            placeholder="默认模型（可输入或点右侧箭头选择）"
+            spellcheck="false"
+            autocomplete="off"
+          />
+          <datalist id="native-model-list"></datalist>
+        </div>
+      </div>
+
+      <div id="api-panel" class="stack-sm hidden">
+        <div class="field">
+          <div class="label-row">
+            <label for="api-base-url">接口地址</label>
+            <button type="button" class="link-btn" id="preset-deepseek">填入 DeepSeek</button>
+          </div>
+          <input id="api-base-url" type="url" placeholder="https://api.deepseek.com" spellcheck="false" />
+        </div>
+
+        <div class="field">
+          <div class="label-row">
+            <label for="api-key">API Key（仅存本机）</label>
+            <button type="button" class="link-btn" id="toggle-key">显示</button>
+          </div>
+          <input id="api-key" type="password" placeholder="sk-..." autocomplete="off" spellcheck="false" />
+        </div>
+
+        <div class="field">
+          <label for="api-model">模型名称</label>
+          <input id="api-model" type="text" placeholder="deepseek-flash" spellcheck="false" />
+        </div>
+      </div>
+    </section>
+
+    <section class="card stack-sm">
+      <label class="toggle-row" for="fallback-api">
+        <div>
+          <div class="row-title">CLI 失败时自动切 API 兜底</div>
+          <div class="row-desc" id="fallback-desc">需先填入 API Key 才可生效</div>
+        </div>
+        <input type="checkbox" id="fallback-api" class="switch" />
+      </label>
+
+      <div class="divider"></div>
+
+      <label class="toggle-row" for="is-premium">
+        <div>
+          <div class="row-title">X 蓝标 Premium 账号</div>
+          <div class="row-desc" id="account-desc">关闭：尽量精简至 280 字内</div>
+        </div>
+        <input type="checkbox" id="is-premium" class="switch" />
+      </label>
+
+      <div class="divider"></div>
+
+      <label class="toggle-row" for="shortcut-enabled">
+        <div>
+          <div class="row-title">Alt + T 快捷键</div>
+          <div class="row-desc">输入框聚焦时快速触发转换</div>
+        </div>
+        <input type="checkbox" id="shortcut-enabled" class="switch" />
+      </label>
+    </section>
+
+    <div class="banner hidden" id="status-banner" role="status" aria-live="polite"></div>
+
+    <div class="actions">
+      <button type="button" class="btn btn--secondary" id="test-btn">预热并测试</button>
+      <button type="button" class="btn btn--primary" id="save-btn">保存设置</button>
+    </div>
+  </main>
+
+  <script type="module" src="popup.js"></script>
+</body>
+</html>

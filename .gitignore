@@ -1,0 +1,11 @@
+node_modules/
+dist/
+extension/dist/
+native-host/target/
+.tmp/
+.local/
+.env
+.env.*
+*.log
+.DS_Store
+Thumbs.db

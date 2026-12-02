@@ -1,0 +1,44 @@
+{
+  "manifest_version": 3,
+  "name": "PostInX",
+  "version": "0.1.0",
+  "description": "Write in Chinese on X, convert to natural idiomatic English in one click with lossless restore.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEArEhP0eSenTWVCD9EXePDqmrQ9WzvmtAYdEs1hQ2mpiWQ3mPr5Uy3jdgktIC973u3GFO1Si8viqhtJCVCnTWuTcdo1ClGLGiLH7y9sK06jiGsp76W1vvi2MvFK8u1W537DIC51Yds5WVdG5ymRLWVkpfrX9NiuEuQWpwtv6Tfadi6VvuKorGimjPUfymmkS/eWifgEnYTPIa9JRXwHTGe/qZXaDdnjP6jnrzzdFxKIKXxwzTiFrnblbHvYdubR+4VbsKgkfMWT8u62Z8/5eZinGbBPt6hqau/RR26x68XlVeSbnwP3TiIrzq66GJmz7BQ9/SIGoMOnrHJi6joxl+NQwIDAQAB",
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "PostInX 设置",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png"
+    }
+  },
+  "permissions": ["storage", "nativeMessaging"],
+  "host_permissions": [
+    "https://*/*",
+    "http://127.0.0.1/*",
+    "http://localhost/*"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://x.com/*", "https://twitter.com/*"],
+      "js": ["bridge.js"],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": ["https://x.com/*", "https://twitter.com/*"],
+      "js": ["content.js"],
+      "css": ["content.css"],
+      "run_at": "document_idle"
+    }
+  ]
+}

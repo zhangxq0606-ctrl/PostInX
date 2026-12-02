@@ -1,0 +1,251 @@
+use crate::discovery;
+use crate::drivers::rpc::RpcTransport;
+use crate::protocol::ModelInfo;
+use anyhow::{Result, anyhow};
+use serde_json::json;
+use std::path::Path;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::{Duration, Instant};
+
+pub struct CodexSession {
+    rpc: Arc<RpcTransport>,
+}
+
+impl CodexSession {
+    pub async fn start(bin_path: &Path) -> Result<Self> {
+        let cmd = discovery::build_isolated_command(
+            bin_path,
+            &[
+                "app-server",
+                "--stdio",
+                "--disable",
+                "hooks",
+                "-c",
+                "mcp_servers={}",
+                "-c",
+                "project_doc_max_bytes=0",
+            ],
+        );
+        // Codex app-server omits `"jsonrpc":"2.0"` on the wire per official protocol docs.
+        let rpc = RpcTransport::spawn(cmd, false, "codex")?;
+
+        rpc.call(
+            "initialize",
+            json!({
+                "clientInfo": {
+                    "name": "postinx-host",
+                    "title": "PostInX Host",
+                    "version": "0.1.0"
+                },
+                "capabilities": {
+                    "experimentalApi": false
+                }
+            }),
+            Duration::from_secs(15),
+        )
+        .await?;
+
+        rpc.notify("initialized", json!({})).await?;
+
+        Ok(Self { rpc })
+    }
+
+    pub async fn list_models(&self) -> Result<Vec<ModelInfo>> {
+        let res = self
+            .rpc
+            .call(
+                "model/list",
+                json!({ "includeHidden": false, "limit": 50 }),
+                Duration::from_secs(20),
+            )
+            .await?;
+
+        let mut models = Vec::new();
+        if let Some(arr) = res.get("data").and_then(|v| v.as_array()) {
+            for item in arr {
+                if item.get("hidden").and_then(|v| v.as_bool()) == Some(true) {
+                    continue;
+                }
+                let Some(id) = item.get("id").and_then(|v| v.as_str()) else {
+                    continue;
+                };
+                let label = item
+                    .get("displayName")
+                    .or_else(|| item.get("name"))
+                    .and_then(|v| v.as_str())
+                    .unwrap_or(id)
+                    .to_string();
+                models.push(ModelInfo {
+                    id: id.to_string(),
+                    label,
+                });
+            }
+        }
+        Ok(models)
+    }
+
+    pub async fn ask(
+        &self,
+        system: &str,
+        user: &str,
+        model: Option<&str>,
+        cancel: Arc<AtomicBool>,
+        mut on_delta: impl FnMut(&str),
+    ) -> Result<String> {
+        self.rpc.drain_events().await;
+
+        let cwd = discovery::sandbox_work_dir().to_string_lossy().to_string();
+        let mut thread_params = json!({
+            "cwd": cwd,
+            "sandbox": "read-only",
+            "approvalPolicy": "never",
+            "ephemeral": true,
+            "baseInstructions": system
+        });
+        if let Some(m) = model.filter(|s| !s.trim().is_empty()) {
+            thread_params["model"] = json!(m);
+        }
+
+        let thread_res = self
+            .rpc
+            .call("thread/start", thread_params, Duration::from_secs(20))
+            .await?;
+        let thread_id = thread_res["thread"]["id"]
+            .as_str()
+            .ok_or_else(|| anyhow!("Codex 未返回有效的 threadId"))?
+            .to_string();
+
+        let mut turn_params = json!({
+            "threadId": thread_id,
+            "input": [{ "type": "text", "text": user }],
+            "cwd": cwd,
+            "approvalPolicy": "never",
+            "sandboxPolicy": { "type": "readOnly" },
+            "effort": "low"
+        });
+        if let Some(m) = model.filter(|s| !s.trim().is_empty()) {
+            turn_params["model"] = json!(m);
+        }
+
+        let turn_res = self
+            .rpc
+            .call("turn/start", turn_params, Duration::from_secs(20))
+            .await?;
+        let turn_id = turn_res["turn"]["id"]
+            .as_str()
+            .ok_or_else(|| anyhow!("Codex 未返回有效的 turnId"))?
+            .to_string();
+
+        let mut accumulated = String::new();
+        let mut fallback_text = String::new();
+        let mut last_activity = Instant::now();
+        let idle_limit = Duration::from_secs(90);
+
+        loop {
+            if cancel.load(Ordering::Relaxed) {
+                let _ = self
+                    .rpc
+                    .notify(
+                        "turn/interrupt",
+                        json!({ "threadId": thread_id, "turnId": turn_id }),
+                    )
+                    .await;
+                return Err(anyhow!("已取消转换"));
+            }
+            if last_activity.elapsed() > idle_limit {
+                return Err(anyhow!("Codex 响应超时（90 秒无输出）"));
+            }
+
+            let Some(ev) = self.rpc.next_event(Duration::from_millis(80)).await else {
+                continue;
+            };
+
+            // Reject any server-initiated tool/approval reverse requests immediately.
+            if let (Some(req_id), Some(method)) = (ev.get("id"), ev.get("method").and_then(|m| m.as_str()))
+            {
+                let _ = self
+                    .rpc
+                    .reply_error(req_id, -32601, &format!("tool approval disabled ({method})"))
+                    .await;
+                continue;
+            }
+
+            let method = ev.get("method").and_then(|m| m.as_str()).unwrap_or("");
+            let params = &ev["params"];
+
+            match method {
+                "item/agentMessage/delta" => {
+                    if params.get("turnId").and_then(|v| v.as_str()) == Some(turn_id.as_str()) {
+                        if let Some(delta) = params.get("delta").and_then(|v| v.as_str()) {
+                            if !delta.is_empty() {
+                                last_activity = Instant::now();
+                                accumulated.push_str(delta);
+                                on_delta(delta);
+                            }
+                        }
+                    }
+                }
+                "item/reasoning/summaryTextDelta" | "item/reasoning/textDelta" => {
+                    last_activity = Instant::now();
+                }
+                "item/completed" => {
+                    if params.get("turnId").and_then(|v| v.as_str()) == Some(turn_id.as_str()) {
+                        let item = &params["item"];
+                        if item.get("type").and_then(|v| v.as_str()) == Some("agentMessage") {
+                            if let Some(txt) = item.get("text").and_then(|v| v.as_str()) {
+                                fallback_text = txt.to_string();
+                            }
+                        }
+                    }
+                }
+                "turn/completed" => {
+                    if params["turn"]["id"].as_str() == Some(turn_id.as_str()) {
+                        let status = params["turn"]["status"].as_str().unwrap_or("completed");
+                        if status == "interrupted" {
+                            return Err(anyhow!("已取消转换"));
+                        }
+                        if status == "failed" {
+                            let err_msg = params["turn"]["error"]["message"]
+                                .as_str()
+                                .unwrap_or("Codex 执行失败");
+                            return Err(anyhow!(friendly_codex_error(err_msg)));
+                        }
+                        let final_text = if !accumulated.is_empty() {
+                            accumulated
+                        } else {
+                            fallback_text
+                        };
+                        if final_text.trim().is_empty() {
+                            return Err(anyhow!("Codex 未返回有效文本，请重试"));
+                        }
+                        return Ok(final_text);
+                    }
+                }
+                "error" => {
+                    let msg = params["error"]["message"]
+                        .as_str()
+                        .or_else(|| params["message"].as_str())
+                        .unwrap_or("Codex 内部错误");
+                    return Err(anyhow!(friendly_codex_error(msg)));
+                }
+                _ => {}
+            }
+        }
+    }
+
+    pub async fn shutdown(&self) {
+        self.rpc.shutdown().await;
+    }
+}
+
+fn friendly_codex_error(raw: &str) -> String {
+    let lower = raw.to_lowercase();
+    if lower.contains("not logged in") || lower.contains("unauthorized") || lower.contains("auth") {
+        return "Codex 未登录：请在终端运行 codex login 后重试".to_string();
+    }
+    if lower.contains("rate limit") || lower.contains("usage limit") || lower.contains("429") {
+        return format!("Codex 订阅额度暂时受限：{raw}");
+    }
+    format!("Codex 调用失败：{raw}")
+}
