@@ -4,6 +4,10 @@
   <p><strong>Write in Chinese on X, convert to natural idiomatic English in one click with lossless restore.</strong></p>
   <p>在桌面端 X（Twitter）发帖/回复框内，用中文输入草稿，一键原地流式转换为地道推特英文，随时无损还原。</p>
   <p>
+    <a href="https://zhangxq0606-ctrl.github.io/PostInX/"><strong>在线交互演示官网</strong></a> ·
+    <a href="https://github.com/zhangxq0606-ctrl/PostInX/releases/latest"><strong>下载 Windows 版 v0.1.0</strong></a>
+  </p>
+  <p>
     <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT" /></a>
     <span>Chrome / Edge MV3 · Rust Native Messaging · Dual-Channel (Local CLI / API Key)</span>
   </p>

@@ -8,15 +8,15 @@ last_verified: 2026-12-02
 
 # 当前里程碑
 
-`normal-development` 日常开发态：已完成产品正式更名 **`PostInX`**、更换「发帖气泡 × 𝕏」品牌图标、补齐 `README.md`、全量构建打包与公开 GitHub 仓库发布。
+`normal-development` 日常开发态：已完成 `PostInX` v0.1.0 开源仓库、`v0.1.0` Release 发布、静态展示官网（含首屏可交互 X 编辑器演示台）与 GitHub Pages 上线配置。
 
 # 已验证能力
 
 - 生命周期结构脚本校验通过（`validate_project_scaffold.py`）。
 - 扩展侧全套检查通过：`npm run typecheck`、`npm run test`（10/10 用例通过）、`npm run build`（产出 `extension/dist/`）。
 - Rust 宿主检查与构建通过：`cargo test`（3/3 用例通过）、`cargo build --release`（产出 `postinx-host.exe`）。
-- Windows 一键打包与本机注册通过：`scripts/package-win.ps1` 产出 `dist/postinx-win-x64.zip`，并已完成 `com.postinx.host` 注册。
-- 更名前一轮真实 Chrome `x.com` 发帖/回复转换（API Key + 本机 CLI `Codex`/`OpenCode`）、Popup 视口抽检（Edge 158 368px）均已实测通过；更名与新图标重载后基础功能正常。
+- Windows 一键打包与本机注册通过：`scripts/package-win.ps1` 产出 `dist/postinx-win-x64.zip`，并已完成 `com.postinx.host` 注册与 `v0.1.0` GitHub Release 发布。
+- 官网双视口（桌面 `1440×900` / 手机 `390×844`）本地服务实测通过：零横向溢出、零运行时异常，交互演示与响应式排版核对通过。
 
 # 当前阻塞
 
