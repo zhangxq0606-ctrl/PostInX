@@ -156,10 +156,7 @@ textarea {
 /* Hero */
 .hero {
   position: relative;
-  min-height: 100dvh;
-  padding: 96px 0 64px;
-  display: flex;
-  align-items: center;
+  padding: 120px 0 72px;
   overflow: hidden;
   background:
     radial-gradient(54% 40% at 50% 6%, rgba(29, 155, 240, 0.12) 0%, rgba(29, 155, 240, 0) 100%),
@@ -183,34 +180,12 @@ textarea {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 24px;
+  gap: 28px;
 }
 
 .hero-copy {
   text-align: center;
   max-width: 680px;
-}
-
-.eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 14px;
-  padding: 5px 12px;
-  border-radius: 999px;
-  border: 1px solid rgba(29, 155, 240, 0.28);
-  background: rgba(29, 155, 240, 0.08);
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--accent);
-}
-
-.eyebrow-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 999px;
-  background: var(--accent);
-  box-shadow: 0 0 8px rgba(29, 155, 240, 0.85);
 }
 
 .hero-copy h1 {
@@ -400,7 +375,7 @@ textarea {
 
 .composer-main textarea {
   width: 100%;
-  min-height: 66px;
+  min-height: 54px;
   resize: none;
   overflow: hidden;
   border: 0;
@@ -629,23 +604,6 @@ textarea {
 .btn-secondary:focus-visible {
   border-color: rgba(234, 240, 245, 0.28);
   background: rgba(234, 240, 245, 0.06);
-}
-
-.hero-source-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  min-height: 44px;
-  padding: 0 10px;
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--muted);
-  transition: color 180ms var(--ease);
-}
-
-.hero-source-link:hover,
-.hero-source-link:focus-visible {
-  color: var(--fg);
 }
 
 /* Sections */
