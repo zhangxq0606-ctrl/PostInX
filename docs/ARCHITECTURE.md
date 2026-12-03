@@ -58,7 +58,7 @@
   - `manifest.json`：声明 MV3 权限（`storage`、`nativeMessaging`）、固定公钥 `"key"`、双世界脚本注入及 API 域名 `host_permissions`。
   - `src/bridge.ts`（MAIN world）：原生 `<textarea>` 原型 setter + `InputEvent` 驱动（优先）与 Draft.js `editorState`/`ContentState` 备份还原（兼容）。
   - `src/content.ts` & `src/content.css`：幂等扫描发帖/回复/引用/Thread 容器、回复弹窗原帖只读语境提取（剥离 `草稿`/`翻译自` 等 UI 杂音）、防竞态检查与发送前校验。
-  - `src/background.ts` & `src/providers/`：统一流式翻译调度（支持 `mode === 'native'` 失败时自动回退至已配置 API Key 并透传提示）、OpenAI 兼容 SSE、`connectNative` 长连接与精炼提示词。
+  - `src/background.ts` & `src/providers/`：统一流式翻译调度（支持 `mode === 'native'` 失败时自动回退至已配置 API Key 并透传提示）、OpenAI 兼容 SSE、`connectNative` 长连接与精炼提示词；`shared/verified.ts` 记录真实出字成功过的 CLI，用于补齐「待调用验证」状态。
   - `src/popup/`（Popup 设置页）：3 行点选 CLI 状态列表、一体化模型 `<datalist>` 组合框、顶部语义报错/状态条与即时保存偏好开关（CLI 兜底 / 蓝标 280 字 / `Alt+T`）。
 - **本机宿主侧（`native-host/`，Rust MIT 净室实现）**
   - `src/framing.rs`：专用 `std::thread` 阻塞读 `stdin`（区分干净 EOF 与半帧）及专用写线程独占 `stdout`（强制校验 `< 1 MB`）。

@@ -59,6 +59,7 @@ macOS 侧依赖：Node.js 20+（Homebrew 或 nvm 安装），Rust 稳定版工�
 - 管道关闭：宿主在 0.02~0.05 秒内以退出码 0 结束，`node_repl`、`codex`、`opencode acp` 及其拉起的 MCP 子进程全部回收，无孤儿残留；`cancel` 请求能在 1 秒内返回「已取消转换」。
 - 已知限制：`agy` 返回 `FAILED_PRECONDITION: User location is not supported`，属 Antigravity 服务端地区限制，与宿主实现无关；`agy` 也没有非交互式登录状态查询命令，因此界面显示「待调用验证」，首次真实请求时才会给出具体原因。
 - 已修复：Codex 在未显式指定模型时会继承 `~/.codex/config.toml` 的模型，若该模型不被当前 ChatGPT 账号支持就整条链路失败。现在宿主在未指定模型时自动从 `model/list` 选取可见的默认模型，并对该错误给出可操作提示。
+- 已修复：OpenCode 的就绪判断原先只看 `opencode auth.json`，而通过 `opencode.jsonc` 配置 provider（本地网关或第三方 Key）的用法根本没有该文件，导致一直显示「待调用验证」。现在改用 `opencode models` 能否列出模型来判断；同时扩展会记住真实出字成功过的 CLI，Antigravity 这类无廉价探测手段的工具在首次成功请求后自动转为「已就绪」。
 
 ---
 
@@ -87,11 +88,11 @@ bash native-host/scripts/install-mac.sh
 
 ## 3. 本机 CLI 前置登录
 
-在使用「本机 CLI 额度」前，需至少对下列任一款工具在终端完成一次登录：
+在使用「本机 CLI 额度」前，需至少对下列任一款工具在终端完成一次登录（OpenCode 若已在 `opencode.jsonc` 配置好 provider，则无需额外登录）：
 
 - **Codex**：`codex login`（验证：`codex login status` 显示 `Logged in`）
 - **Antigravity (`agy`)**：终端运行 `agy`，按提示完成 Google 登录验证
-- **OpenCode**：`opencode auth login`（验证：`opencode auth list`）
+- **OpenCode**：`opencode auth login`（验证：`opencode models` 能列出模型）
 
 ---
 
@@ -108,6 +109,10 @@ bash native-host/scripts/install-mac.sh
   - 即使桌面端 Antigravity 已登录，独立 `agy` CLI 仍可能需要首次授权；在普通终端执行 `agy` 完成登录即可，或先切换 `Codex` / `OpenCode`。
 - **Antigravity 提示「User location is not supported」**
   - 这是 Antigravity 服务端的地区限制，不是宿主故障；换用 `Codex` / `OpenCode`，或在可用的网络与账号地区下重试。
+- **OpenCode 显示「需登录」，但实际能正常转换**
+  - 修复后已能识别 `opencode.jsonc` 自带的 provider；若仍提示，先在终端执行 `opencode models` 确认能列出模型，再回扩展点「重检」。
+- **Antigravity 一直显示「待调用验证」**
+  - `agy` 没有非交互式登录状态查询，属正常现象；成功转换过一次后会自动转为「已就绪」。
 - **Codex 提示「模型不被该账号支持」**
   - 以前未显式选模型时会继承 `~/.codex/config.toml` 的模型；现在宿主会自动选当前账号可见的默认模型，仍报错时在扩展里点「读取列表」手动选一个可用模型。
 - **更新扩展与宿主的推荐顺序**

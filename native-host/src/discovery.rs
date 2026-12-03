@@ -315,16 +315,14 @@ fn check_codex_auth_exists() -> bool {
         .unwrap_or(false)
 }
 
-fn check_opencode_auth_exists() -> bool {
-    dirs::home_dir()
-        .map(|h| {
-            h.join(".local")
-                .join("share")
-                .join("opencode")
-                .join("auth.json")
-                .is_file()
-        })
-        .unwrap_or(false)
+/// OpenCode can be usable without `opencode auth login`: a provider defined in
+/// `opencode.jsonc` (local gateway, API key) already yields models. `auth list` only
+/// reports OAuth/keyring integrations, so it is not a trustworthy readiness signal.
+async fn opencode_has_usable_models(path: &Path) -> bool {
+    match run_short_capture(path, &["models"]).await {
+        Some((ok, txt)) => ok && !txt.trim().is_empty(),
+        None => false,
+    }
 }
 
 pub async fn detect_one(kind: CliKind) -> CliStatus {
@@ -370,10 +368,10 @@ pub async fn detect_one(kind: CliKind) -> CliStatus {
             "unknown"
         }
         CliKind::Opencode => {
-            if check_opencode_auth_exists() {
+            if opencode_has_usable_models(&path).await {
                 "ready"
             } else {
-                "unknown"
+                "needsLogin"
             }
         }
     };

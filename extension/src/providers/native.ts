@@ -1,5 +1,6 @@
 import { buildSystemPrompt, buildUserPrompt, cleanModelOutput, stripZeroWidthForWrite } from '../shared/prompt';
 import type { CliStatus, NativeModelInfo, NativeProvider, Settings } from '../shared/types';
+import { applyVerifiedStatus, loadVerifiedClis, markCliVerified } from '../shared/verified';
 
 export const NATIVE_HOST_NAME = 'com.postinx.host';
 
@@ -20,6 +21,7 @@ interface OneShotPending {
 
 interface StreamPending {
   accumulated: string;
+  provider: NativeProvider;
   onDelta: (accumulated: string) => void;
   resolve: (finalText: string) => void;
   reject: (err: Error) => void;
@@ -102,6 +104,7 @@ function ensurePort(): chrome.runtime.Port {
       if (!finalText) {
         stream.reject(new Error('本机 CLI 未返回有效文本，请重试'));
       } else {
+        void markCliVerified(stream.provider);
         stream.resolve(finalText);
       }
     } else if (msg.type === 'error') {
@@ -147,7 +150,8 @@ export async function detectNativeClis(): Promise<CliStatus[]> {
   if (reply.type !== 'detect_result') {
     throw new Error('宿主返回格式异常');
   }
-  return reply.clis;
+  const verified = await loadVerifiedClis();
+  return applyVerifiedStatus(reply.clis, verified);
 }
 
 export async function listNativeModels(provider: NativeProvider): Promise<NativeModelInfo[]> {
@@ -202,6 +206,7 @@ export function streamNativeTranslation({
 
     streams.set(requestId, {
       accumulated: '',
+      provider: settings.nativeProvider,
       onDelta,
       resolve: (finalText) => {
         signal.removeEventListener('abort', onAbort);

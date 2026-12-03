@@ -12,6 +12,7 @@ import {
   stripZeroWidthForWrite,
 } from '../src/shared/prompt';
 import { resolveChatCompletionsUrl } from '../src/shared/storage';
+import { applyVerifiedStatus } from '../src/shared/verified';
 
 describe('prompt helpers', () => {
   it('enforces 280 chars guidance for standard accounts and lifts limit for premium', () => {
@@ -104,5 +105,29 @@ describe('parseSseChunk', () => {
     expect(formatApiError(429, '')).toContain('429');
     expect(formatNativeDisconnectError('Specified native messaging host not found.')).toContain('install-win.bat');
     expect(formatNativeDisconnectError('Access to the specified native messaging host is forbidden.')).toContain('扩展 ID');
+  });
+});
+
+describe('verified CLI status', () => {
+  const base = { path: '/usr/bin/x', version: '1.0', installed: true };
+
+  it('upgrades unknown status once a CLI has really produced text', () => {
+    const clis = [
+      { ...base, kind: 'opencode' as const, login: 'unknown' as const },
+      { ...base, kind: 'antigravity' as const, login: 'unknown' as const },
+    ];
+    const out = applyVerifiedStatus(clis, { opencode: true });
+    expect(out[0].login).toBe('ready');
+    expect(out[1].login).toBe('unknown');
+  });
+
+  it('never hides a real negative result', () => {
+    const clis = [
+      { ...base, kind: 'opencode' as const, login: 'needsLogin' as const },
+      { ...base, kind: 'codex' as const, login: 'ready' as const },
+      { ...base, kind: 'antigravity' as const, installed: false, login: 'missing' as const },
+    ];
+    const out = applyVerifiedStatus(clis, { opencode: true, codex: true, antigravity: true });
+    expect(out.map((c) => c.login)).toEqual(['needsLogin', 'ready', 'missing']);
   });
 });
