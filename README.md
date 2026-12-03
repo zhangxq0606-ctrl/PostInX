@@ -109,14 +109,15 @@ cargo build --release
 │   └── scripts/            # Windows HKCU Native Host 安装 / 卸载脚本
 ├── scripts/
 │   └── package-win.ps1     # 全链路测试、构建与 Windows 一键打包脚本
+├── website/                # 产品官网与在线交互演示台（纯静态，自动部署）
 └── docs/
+    ├── ARCHITECTURE.md     # 系统架构、模块边界与协议契约
     └── OPERATIONS.md       # 安装、排障与日常运行指南
 ```
 
 ## 相关文档
 
-- 产品定位与边界：[PROJECT.md](PROJECT.md)
-- 系统架构与协议契约：[ARCHITECTURE.md](ARCHITECTURE.md)
+- 系统架构与协议契约：[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 - 安装、构建与排障指南：[docs/OPERATIONS.md](docs/OPERATIONS.md)
 
 ## License
