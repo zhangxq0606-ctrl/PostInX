@@ -7,30 +7,30 @@ const RELEASE = {
 
 const PRESETS = {
   launch: {
-    zh: '刚把 PostInX 装好：留在 X 里写中文，点一下流式转成地道英文，随时还能无损还原。#BuildInPublic',
+    zh: '写英文推最烦的就是脑子里刚想好中文，切换去翻译软件灵感就没了。干脆做了个浏览器小插件，直接在发帖框里写中文一键转。',
     en: [
-      'Just set up PostInX: write in Chinese right inside X, stream it into natural English in one click, and restore your original draft anytime. #BuildInPublic',
-      'Built PostInX for thinking faster in Chinese on X — one click streams an idiomatic English draft right in the compose box, with instant restore back. #BuildInPublic',
+      'The worst part of posting in English is losing the spark the moment you switch tabs to translate. Built a tiny browser extension to write in Chinese right inside X and convert it in one click.',
+      'Got tired of bouncing between X and translation tabs every time an idea hits. Made a small extension so I can draft in Chinese right in the compose box and convert it on the spot.',
     ],
-    insight: '去掉了冗余开场客套，完整保留 #BuildInPublic 并控制在了 280 字内。',
+    insight: '去掉了翻译腔长句，直接用地道推特口吻讲清痛点与做法。',
     replyTo: '',
   },
   reply: {
-    zh: '深有同感，所以我做了个本地可控的小工具——只替换草稿，绝不代点发送，随时一键退回中文。',
+    zh: '太有同感了，我之前也被自动发布吓到过，后来干脆只做草稿替换，发不发永远自己点。',
     en: [
-      'Totally agree — that is why I built a lightweight local tool that swaps the draft in place without hijacking the Post button, with one-click Chinese restore.',
-      'Same frustration here. Ended up building a tiny tool that translates right inside the box, keeps you in control of hitting Post, and restores Chinese in one click.',
+      'Totally relate — getting surprised by auto-posting is the worst. That is why I only let mine swap the draft in place, so you always hit Post yourself.',
+      'Same here. Once an extension hits Post on its own, trust is gone — swapping just the draft and letting you decide when to send feels way safer.',
     ],
-    insight: '已结合上方 @indie_maker 原帖语气转为自然跟帖口吻，可随时退回中文。',
+    insight: '承接上方 @indie_maker 语气做了自然接话，保留口语停顿，字数轻快。',
     replyTo: 'I love posting in English to reach global builders, but extensions that hijack the Post button always make me nervous.',
   },
   note: {
-    zh: '把本地沙箱关紧、断连 2 秒清干净进程，比加十个花哨功能更让人放心 @x_builders',
+    zh: '做小工具最有意思的地方就在这，功能不用多，把平时最顺手的那一两步打磨舒服了，每天都会想打开用。',
     en: [
-      'Locking down the local sandbox and tearing down background processes within 2 seconds matters way more than ten flashy features @x_builders',
-      'Funny how the real polish in local AI tools is invisible: zero-tool isolation and cleaning up child processes in 2 seconds @x_builders',
+      'The best part of building tiny tools is not piling on features — it is polishing those one or two everyday steps until you actually look forward to opening it.',
+      'Small tools do not need twenty settings. Smooth out the exact step you hit ten times a day, and it turns into something you genuinely enjoy using.',
     ],
-    insight: '原样锁住 @x_builders 提及，压短了从句节奏更像日常开发者推文。',
+    insight: '收短了中文里的长定语节奏，按日常发推语感拆成两段顺畅英文短句。',
     replyTo: '',
   },
 };
@@ -255,9 +255,9 @@ loadPreset('launch');
     {
       badge: '普通机翻直译',
       badgeClass: 'is-warn',
-      count: '246 / 280 · 偏冗长',
+      count: '208 / 280 · 偏冗长',
       countClass: 'is-warn',
-      html: 'I am very excited to announce that I have recently packaged and launched PostInX! With this tool, you can write in Chinese inside X, click once to stream it into authentic English, and restore it at any time. <span class="tag-keep">#BuildInPublic</span>',
+      html: 'I am very excited to announce that I have recently packaged and launched PostInX! With this tool, you can write in Chinese inside X, click once to stream it into authentic English, and restore it at any time.',
       notes: ['开头堆砌客套长从句', '结构照搬中文语序', '读起来明显像机器直译'],
     },
     {
@@ -265,27 +265,36 @@ loadPreset('launch');
       badgeClass: '',
       count: '正在精炼表达',
       countClass: '',
-      html: '<span class="fluff-cut">I am very excited to announce that I have recently packaged and launched</span> Just shipped PostInX — <span class="fluff-cut">With this tool, you can</span> write in Chinese inside X, <span class="fluff-cut">click once to stream it into authentic</span> stream natural English in one click, and <span class="fluff-cut">restore it at any time</span> snap back anytime. <span class="tag-keep">#BuildInPublic</span>',
-      notes: ['划除 AI 讨好腔开场', '去掉啰嗦介词结构', '原样锁定 #BuildInPublic'],
+      html: '<span class="fluff-cut">I am very excited to announce that I have recently packaged and launched</span> Just shipped PostInX — <span class="fluff-cut">With this tool, you can</span> write in Chinese inside X, <span class="fluff-cut">click once to stream it into authentic</span> stream natural English in one click, and <span class="fluff-cut">restore it at any time</span> snap back anytime.',
+      notes: ['划除 AI 讨好腔开场', '去掉啰嗦介词结构', '保留干净口语主干'],
     },
     {
       badge: 'PostInX 地道成稿',
       badgeClass: 'is-good',
-      count: '139 / 280 · 充裕可发',
+      count: '115 / 280 · 充裕可发',
       countClass: 'is-good',
-      html: 'Just shipped PostInX — write in Chinese right inside X, stream natural English in one click, and snap back anytime. <span class="tag-keep">#BuildInPublic</span>',
+      html: 'Just shipped PostInX — write in Chinese right inside X, stream natural English in one click, and snap back anytime.',
       notes: ['自然推特口语节奏', '直给信息零废话', '比直译省出近一半配额'],
     },
   ];
 
+  const stageEl = document.getElementById('compareStage');
   const slider = document.getElementById('compareSlider');
   const badgeEl = document.getElementById('compareBadge');
   const countEl = document.getElementById('compareCount');
   const tweetEl = document.getElementById('compareTweet');
   const notesEl = document.getElementById('compareNotes');
   const steps = document.querySelectorAll('.scrub-step');
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  let currentIdx = 1;
+  let userTookControl = false;
+  let hoverPaused = false;
+  let inView = false;
+  let autoTimer = null;
 
   function renderStage(idx) {
+    currentIdx = idx;
     const item = STAGES[idx] || STAGES[1];
     slider.value = String(idx);
     badgeEl.textContent = item.badge;
@@ -297,8 +306,51 @@ loadPreset('launch');
     steps.forEach((btn) => btn.classList.toggle('is-active', Number(btn.dataset.stage) === idx));
   }
 
-  slider.addEventListener('input', () => renderStage(Number(slider.value)));
-  steps.forEach((btn) => btn.addEventListener('click', () => renderStage(Number(btn.dataset.stage))));
+  function stopAutoCycle() {
+    if (autoTimer !== null) {
+      clearInterval(autoTimer);
+      autoTimer = null;
+    }
+  }
+
+  function syncAutoCycle() {
+    stopAutoCycle();
+    if (reducedMotion || userTookControl || hoverPaused || !inView) return;
+    autoTimer = setInterval(() => {
+      renderStage((currentIdx + 1) % STAGES.length);
+    }, 2600);
+  }
+
+  slider.addEventListener('input', () => {
+    userTookControl = true;
+    stopAutoCycle();
+    renderStage(Number(slider.value));
+  });
+  steps.forEach((btn) => btn.addEventListener('click', () => {
+    userTookControl = true;
+    stopAutoCycle();
+    renderStage(Number(btn.dataset.stage));
+  }));
+
+  if (stageEl) {
+    stageEl.addEventListener('mouseenter', () => {
+      hoverPaused = true;
+      stopAutoCycle();
+    });
+    stageEl.addEventListener('mouseleave', () => {
+      hoverPaused = false;
+      syncAutoCycle();
+    });
+
+    if ('IntersectionObserver' in window) {
+      const io = new IntersectionObserver((entries) => {
+        inView = entries.some((entry) => entry.isIntersecting);
+        syncAutoCycle();
+      }, { threshold: 0.35 });
+      io.observe(stageEl);
+    }
+  }
+
   renderStage(1);
 })();
 
