@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -24,6 +25,11 @@ async function readText(rel) {
 
 async function writeText(rel, content) {
   await fs.writeFile(path.join(rootDir, rel), content, 'utf8');
+}
+
+async function shortHash(rel) {
+  const buf = await fs.readFile(path.join(rootDir, rel));
+  return crypto.createHash('sha256').update(buf).digest('hex').slice(0, 8);
 }
 
 async function getCurrentVersion() {
@@ -54,11 +60,14 @@ async function syncAll(ver) {
     cargo.replace(/^version\s*=\s*"\d+\.\d+\.\d+"/m, `version = "${ver}"`),
   );
 
+  const cssHash = await shortHash('website/styles.css');
+  const jsHash = await shortHash('website/app.js');
   const webHtml = await readText('website/index.html');
   const nextHtml = webHtml
     .replace(/v\d+\.\d+\.\d+/g, `v${ver}`)
     .replace(/(\/dl\/v)\d+\.\d+\.\d+\//g, `$1${ver}/`)
-    .replace(/(styles\.css|app\.js)\?v=\d+\.\d+\.\d+/g, `$1?v=${ver}`);
+    .replace(/styles\.css(?:\?(?:v=[\d.]+|h=[0-9a-f]+))?/g, `styles.css?h=${cssHash}`)
+    .replace(/app\.js(?:\?(?:v=[\d.]+|h=[0-9a-f]+))?/g, `app.js?h=${jsHash}`);
   await writeText('website/index.html', nextHtml);
 
   const webJs = await readText('website/app.js');
@@ -111,14 +120,16 @@ async function checkAll(expectedTag) {
   const jsMatch = webJs.match(/version:\s*['"]v?(\d+\.\d+\.\d+)['"]/);
   checks.push(['website/app.js RELEASE.version', jsMatch?.[1] === base, jsMatch?.[1]]);
 
+  const cssHash = await shortHash('website/styles.css');
+  const jsHash = await shortHash('website/app.js');
   const escaped = base.replace(/\./g, '\\.');
   const staleHtmlRegex = new RegExp(`v(?!${escaped})\\d+\\.\\d+\\.\\d+`);
   const htmlHasAll =
     webHtml.includes(`v${base}`) &&
-    webHtml.includes(`styles.css?v=${base}`) &&
-    webHtml.includes(`app.js?v=${base}`) &&
+    webHtml.includes(`styles.css?h=${cssHash}`) &&
+    webHtml.includes(`app.js?h=${jsHash}`) &&
     !staleHtmlRegex.test(webHtml);
-  checks.push(['website/index.html', htmlHasAll, htmlHasAll ? base : 'stale or mismatched version']);
+  checks.push(['website/index.html', htmlHasAll, htmlHasAll ? `${base} (${cssHash}/${jsHash})` : 'stale version or asset hash']);
 
   const readmeMatch = readme.match(/v(\d+\.\d+\.\d+)/);
   checks.push(['README.md', readmeMatch?.[1] === base, readmeMatch?.[1]]);

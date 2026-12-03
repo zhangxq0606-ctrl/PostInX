@@ -247,6 +247,8 @@ document.querySelectorAll('.preset-btn').forEach((btn) => {
   btn.addEventListener('click', () => loadPreset(btn.dataset.preset));
 });
 
+loadPreset('launch');
+
 // Section 2: 3-stage Anti-Translationese Scrubber
 (() => {
   const STAGES = [
@@ -350,19 +352,19 @@ document.querySelectorAll('.surface-glow').forEach((el) => {
 
   const OS_COPY = {
     win: {
-      step1: '在 PowerShell 运行下方一行命令，自动下载并装入 %LOCALAPPDATA%\\PostInX、静默注册宿主（也可手动下载 zip）。',
-      step3: '安装结束会自动复制扩展页地址并打开目录；以后出新版再跑同一行命令即可就地升级。',
-      tip: '无需编译环境；CLI 一键装好后自动复用本机 Codex / Antigravity / OpenCode。',
-      cmdLabel: 'Windows 一键装 / 升级：',
+      step1: 'PowerShell 跑下方命令，自动下包并静默注册宿主。',
+      step3: '以后出新版再跑同一行命令，扩展页点一次 ↻ 即可。',
+      tip: '支持 Chrome / Edge · 自动复用本机 CLI 额度。',
+      cmdLabel: 'Windows：',
       cmd: 'irm https://postinx.captainxq.me/install.ps1 | iex',
       btnText: '复制 Win 一键命令',
       githubUrl: winGithub,
     },
     mac: {
-      step1: '在终端运行下方一行命令，自动下载 ARM64 版到 ~/.postinx、解除隔离并注册宿主（也可手动下载 zip）。',
-      step3: '首次安装会弹出 extension 文件夹让你拖进扩展页；以后出新版再跑同一行命令即可就地升级。',
-      tip: 'Apple Silicon (M 系列) 原生构建，一键脚本自动解除 Gatekeeper 隔离属性。',
-      cmdLabel: 'macOS 一键装 / 升级：',
+      step1: '终端跑下方命令，自动下包、清拦截并注册宿主。',
+      step3: '以后出新版再跑同一行命令，扩展页点一次 ↻ 即可。',
+      tip: 'Apple Silicon (M 系列) 原生构建 · 支持 Chrome / Edge。',
+      cmdLabel: 'macOS：',
       cmd: 'curl -fsSL https://postinx.captainxq.me/install.sh | bash',
       btnText: '复制 Mac 一键命令',
       githubUrl: macGithub,
@@ -630,4 +632,3 @@ syncTopbar();
 })();
 
 window.addEventListener('resize', autoGrowInput, { passive: true });
-loadPreset('launch');
