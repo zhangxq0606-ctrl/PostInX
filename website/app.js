@@ -85,7 +85,7 @@ meterProgress.style.strokeDasharray = `${CIRCUMFERENCE}`;
 
 function autoGrowInput() {
   input.style.height = 'auto';
-  input.style.height = `${Math.max(54, input.scrollHeight)}px`;
+  input.style.height = `${Math.max(74, input.scrollHeight)}px`;
 }
 
 function updateCharMeter() {
