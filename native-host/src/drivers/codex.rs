@@ -10,6 +10,7 @@ use std::time::{Duration, Instant};
 
 pub struct CodexSession {
     rpc: Arc<RpcTransport>,
+    default_model: tokio::sync::Mutex<Option<String>>,
 }
 
 impl CodexSession {
@@ -48,7 +49,34 @@ impl CodexSession {
 
         rpc.notify("initialized", json!({})).await?;
 
-        Ok(Self { rpc })
+        Ok(Self {
+            rpc,
+            default_model: tokio::sync::Mutex::new(None),
+        })
+    }
+
+    /// Codex CLI silently falls back to `~/.codex/config.toml`'s model, which may be
+    /// unavailable for the user's ChatGPT account. Resolve an explicit default locally.
+    async fn resolve_model(&self, requested: Option<&str>) -> Option<String> {
+        if let Some(m) = requested.filter(|s| !s.trim().is_empty()) {
+            return Some(m.to_string());
+        }
+        let mut cached = self.default_model.lock().await;
+        if let Some(m) = cached.as_ref() {
+            return Some(m.clone());
+        }
+        let res = self
+            .rpc
+            .call(
+                "model/list",
+                json!({ "includeHidden": true, "limit": 100 }),
+                Duration::from_secs(20),
+            )
+            .await
+            .ok()?;
+        let picked = pick_default_model(&res)?;
+        *cached = Some(picked.clone());
+        Some(picked)
     }
 
     pub async fn list_models(&self) -> Result<Vec<ModelInfo>> {
@@ -95,6 +123,7 @@ impl CodexSession {
     ) -> Result<String> {
         self.rpc.drain_events().await;
 
+        let effective_model = self.resolve_model(model).await;
         let cwd = discovery::sandbox_work_dir().to_string_lossy().to_string();
         let mut thread_params = json!({
             "cwd": cwd,
@@ -103,7 +132,7 @@ impl CodexSession {
             "ephemeral": true,
             "baseInstructions": system
         });
-        if let Some(m) = model.filter(|s| !s.trim().is_empty()) {
+        if let Some(m) = effective_model.as_deref() {
             thread_params["model"] = json!(m);
         }
 
@@ -124,7 +153,7 @@ impl CodexSession {
             "sandboxPolicy": { "type": "readOnly" },
             "effort": "low"
         });
-        if let Some(m) = model.filter(|s| !s.trim().is_empty()) {
+        if let Some(m) = effective_model.as_deref() {
             turn_params["model"] = json!(m);
         }
 
@@ -239,8 +268,31 @@ impl CodexSession {
     }
 }
 
+/// Picks the account-usable default model: the CLI's own default if visible,
+/// otherwise the first non-hidden entry from `model/list`.
+fn pick_default_model(res: &serde_json::Value) -> Option<String> {
+    let data = res.get("data")?.as_array()?;
+    let visible = || {
+        data.iter()
+            .filter(|m| m.get("hidden").and_then(|v| v.as_bool()) != Some(true))
+    };
+    if let Some(found) =
+        visible().find(|m| m.get("isDefault").and_then(|v| v.as_bool()) == Some(true))
+    {
+        if let Some(id) = found.get("id").and_then(|v| v.as_str()) {
+            return Some(id.to_string());
+        }
+    }
+    visible()
+        .find_map(|m| m.get("id").and_then(|v| v.as_str()).map(|s| s.to_string()))
+}
+
 fn friendly_codex_error(raw: &str) -> String {
     let lower = raw.to_lowercase();
+    if lower.contains("model is not supported") || lower.contains("model_not_found") {
+        return "Codex 当前模型不被该账号支持：请在扩展里点「读取列表」选一个可用模型后重试"
+            .to_string();
+    }
     if lower.contains("not logged in") || lower.contains("unauthorized") || lower.contains("auth") {
         return "Codex 未登录：请在终端运行 codex login 后重试".to_string();
     }
@@ -248,4 +300,33 @@ fn friendly_codex_error(raw: &str) -> String {
         return format!("Codex 订阅额度暂时受限：{raw}");
     }
     format!("Codex 调用失败：{raw}")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn picks_visible_default_model_and_skips_hidden_entries() {
+        let sample = json!({
+            "data": [
+                { "id": "gpt-reserve", "hidden": true, "isDefault": false },
+                { "id": "gpt-6-luna", "hidden": false, "isDefault": true },
+                { "id": "gpt-5.6-luna", "hidden": false, "isDefault": false }
+            ]
+        });
+        assert_eq!(pick_default_model(&sample).as_deref(), Some("gpt-6-luna"));
+    }
+
+    #[test]
+    fn falls_back_to_first_visible_model_when_no_default_flag() {
+        let sample = json!({
+            "data": [
+                { "id": "hidden-one", "hidden": true },
+                { "id": "visible-one", "hidden": false }
+            ]
+        });
+        assert_eq!(pick_default_model(&sample).as_deref(), Some("visible-one"));
+        assert!(pick_default_model(&json!({ "data": [] })).is_none());
+    }
 }

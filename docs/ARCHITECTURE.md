@@ -14,13 +14,14 @@
   - **CLI 公开线协议与本机工具链**：核自 ACP v1 Schema（`agentclientprotocol.com`）、Codex `app-server` 源码协议及本机实测：`codex-cli 0.170.0`、`agy.exe`、`opencode 2.4.3`、`rustc 1.98.1`、`node v25.2.1`、Chrome/Edge `158` 均已就绪；ACP 必须带 `"jsonrpc":"2.0"` 且模型切换统一走 `session/set_config_option`，Codex 线上省略 `"jsonrpc":"2.0"`。
 - 决定性未知与验证方式：
   1. **X 线上编辑器交互闭环（已实测通过）**：2026-12-02 船长已在真实 Chrome `x.com` 实测确认新版 `<textarea>` 按钮注入、流式写回与「还原中文」正常。
-  2. **Chrome 158 + Edge 158 下 Native Messaging 固定扩展 ID 联调（待阶段 2 验证）**：在宿主落地后实测 `"key"` 固定 ID（`icphdjpgoejfabfckjnlcphgopogfpgo`）、`install-win.ps1` 注册表项、Windows 无黑窗拉起、EOF 2 秒内进程树回收及 `agy.exe` 真实版本与登录态探测。
+  2. **Chrome 158 + Edge 158 下 Native Messaging 固定扩展 ID 联调（Windows 已实测，macOS 已完成宿主与清单注册实测）**：在宿主落地后实测 `"key"` 固定 ID（`icphdjpgoejfabfckjnlcphgopogfpgo`）、`install-win.ps1` 注册表项与 `install-mac.sh` 清单写入、无黑窗拉起、EOF 2 秒内进程树回收及 `agy` 真实版本与登录态探测；剩余待办仅为在真实 Chrome `x.com` 页面点击验收。
 
 ## 当前技术基线
 
-> 当前处于 `bootstrap` 阶段：已完成阶段 1（`extension/` MV3 扩展）与阶段 2（`native-host/` MIT 净室 Rust Native Messaging 宿主及 Windows Chrome/Edge 注册脚本）；扩展 API Key 通道已在真实 Chrome `x.com` 验证通过，Rust 宿主 `Codex` / `OpenCode` 流式与 543ms EOF 进程树回收已通过管道实测（`Antigravity` 返回预期 `Authentication required`），待船长在真实 Chrome `x.com` 点击验收本机 CLI 模式后进入阶段 3 收口。
+> 当前处于 `bootstrap` 阶段：已完成阶段 1（`extension/` MV3 扩展）与阶段 2（`native-host/` MIT 净室 Rust Native Messaging 宿主及 Windows / macOS Chrome·Edge 注册脚本）；扩展 API Key 通道已在真实 Chrome `x.com` 验证通过，Rust 宿主在 Windows 与 macOS（Apple Silicon）均完成管道实测：`Codex` / `OpenCode` 流式正常、EOF 后进程树在 0.05 秒内回收（macOS）／543ms（Windows），`Antigravity` 在 macOS 返回服务端地区限制、在 Windows 返回预期 `Authentication required`，待船长在真实 Chrome `x.com` 点击验收本机 CLI 模式后进入阶段 3 收口。
 
-- **本机已实测环境工具链**：`rustc 1.98.1`、`cargo 1.98.1`、`node v25.2.1`、`npm 11.6.2`；Chrome 与 Edge `158`；`codex-cli 0.170.0`、`agy.exe`（位于 `%LOCALAPPDATA%\agy\bin\agy.exe`）、`opencode 2.4.3`。
+- **Windows 已实测工具链**：`rustc 1.98.1`、`cargo 1.98.1`、`node v25.2.1`、`npm 11.6.2`；Chrome 与 Edge `158`；`codex-cli 0.170.0`、`agy.exe`（位于 `%LOCALAPPDATA%\agy\bin\agy.exe`）、`opencode 2.4.3`。
+- **macOS 已实测工具链（2026-12-03，Apple Silicon / macOS 15.8）**：`rustc 1.100.0`、`cargo 1.100.0`、`node v24.21.0`（nvm）、Homebrew 位于 `/opt/homebrew`；`codex-cli 0.170.0`、`agy 1.5.18`、`opencode v2.4.3`；系统代理 `scutil` 检出 `127.0.0.1:7897` 并注入子进程。
 
 ## 系统边界与数据流
 
@@ -61,11 +62,12 @@
   - `src/popup/`（Popup 设置页）：3 行点选 CLI 状态列表、一体化模型 `<datalist>` 组合框、顶部语义报错/状态条与即时保存偏好开关（CLI 兜底 / 蓝标 280 字 / `Alt+T`）。
 - **本机宿主侧（`native-host/`，Rust MIT 净室实现）**
   - `src/framing.rs`：专用 `std::thread` 阻塞读 `stdin`（区分干净 EOF 与半帧）及专用写线程独占 `stdout`（强制校验 `< 1 MB`）。
-  - `src/pool.rs`：轻量进程池与会话预热、取消与超时管理、收到 `stdin` EOF 后 2 秒内 `taskkill /T /F` 清理 Windows 子进程树。
+  - `src/pool.rs`：轻量进程池与会话预热、取消与超时管理、收到 `stdin` EOF 后 2 秒内清理子进程树（Windows `taskkill /T /F`；macOS/Linux 独立进程组 + `kill -KILL` 整组 + `pkill -P` 兜底）。
   - `src/drivers/{mod,codex,acp}.rs`：
-    - `codex`：`codex app-server --stdio`（JSONL 无 `"jsonrpc"` 头、`sandbox: "read-only"`、`approvalPolicy: "never"`、`ephemeral: true`）。
+    - `codex`：`codex app-server --stdio`（JSONL 无 `"jsonrpc"` 头、`sandbox: "read-only"`、`approvalPolicy: "never"`、`ephemeral: true`）；未显式指定模型时先查 `model/list` 选当前账号可见的默认模型，避免继承 `~/.codex/config.toml` 中不可用的模型。
     - `acp`：`agy acp` 与 `opencode acp`（标准 JSON-RPC 2.0、`clientCapabilities: {}` 禁用 `fs`/`terminal`、拒绝 `session/request_permission`、`session/set_config_option` 选模型）。
   - `scripts/install-win.ps1`：写入无 BOM Native Host 清单与 Chrome/Edge `HKCU` UTF-16 注册表项。
+  - `scripts/install-mac.sh`：为二进制补可执行位并解除 Gatekeeper 隔离属性，写入 Chrome 与 Edge 的 `~/Library/Application Support/*/NativeMessagingHosts/com.postinx.host.json`。
 
 ## 公共契约
 
@@ -75,7 +77,7 @@
   - 扩展 → 宿主：`ping`、`detect`、`models`（`provider`）、`warm`（`provider`, `model?`）、`translate`（`requestId`, `provider`, `model?`, `system`, `prompt`）、`cancel`（`requestId`）。
   - 宿主 → 扩展：`pong`、`detect_result`（`clis[]`）、`models_result`（`provider`, `models[]`）、`warm_result`（`provider`, `ok`）、`delta`（`requestId`, `chunk`）、`done`（`requestId`, `text`）、`error`（`requestId`, `message`）。
 - **MAIN world 桥接事件契约**：`xtr:write`（`{ rid, backupKey, mode: 'backup' | 'stream' | 'commit' | 'restore', text, backupIfMissing? }`）、`xtr:clear-backup`（`{ backupKey }`）与 `xtr:ack`（`{ rid, ok, usedFallback?, err? }`）。
-- **本地凭据边界**：API Key 仅存于 `chrome.storage.local`；Native Host 清单 `allowed_origins` 仅允许固定扩展 ID `chrome-extension://icphdjpgoejfabfckjnlcphgopogfpgo/`。
+- **本地凭据边界**：API Key 仅存于 `chrome.storage.local`；Native Host 清单写入位置为 Windows 的 `HKCU` 注册表项、macOS 的 `~/Library/Application Support/{Google.Chrome,Microsoft Edge}/NativeMessagingHosts/com.postinx.host.json`，两者的 `allowed_origins` 均仅允许固定扩展 ID `chrome-extension://icphdjpgoejfabfckjnlcphgopogfpgo/`。
 
 ## 有效技术决策
 

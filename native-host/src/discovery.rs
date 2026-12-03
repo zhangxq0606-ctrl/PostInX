@@ -238,6 +238,13 @@ pub fn build_isolated_command(path: &Path, args: &[&str]) -> Command {
         .stderr(Stdio::piped())
         .kill_on_drop(true);
 
+    // Put the CLI in its own process group so the whole tree (Codex node_repl helpers,
+    // OpenCode MCP servers) can be terminated in one signal on macOS/Linux.
+    #[cfg(unix)]
+    {
+        cmd.process_group(0);
+    }
+
     if let Some(proxy) = detect_system_proxy() {
         cmd.env("HTTP_PROXY", &proxy).env("HTTPS_PROXY", &proxy);
     }
@@ -262,6 +269,16 @@ pub async fn kill_process_tree(child: &mut Child) {
     }
     #[cfg(unix)]
     if let Some(pid) = child.id() {
+        // Children run in their own process group (see build_isolated_command), so a
+        // single group signal reaps the full tree including grandchildren the CLI spawned.
+        let mut gk = Command::new("kill");
+        gk.args(["-KILL", &format!("-{pid}")])
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null());
+        let _ = tokio::time::timeout(Duration::from_millis(700), gk.status()).await;
+
+        // Fallback for CLIs that escaped the group: direct children.
         let mut pk = Command::new("pkill");
         pk.args(["-KILL", "-P", &pid.to_string()])
             .stdin(Stdio::null())
@@ -348,14 +365,9 @@ pub async fn detect_one(kind: CliKind) -> CliStatus {
             }
         }
         CliKind::Antigravity => {
-            if dirs::home_dir()
-                .map(|h| h.join(".antigravity").exists() || h.join(".gemini").exists())
-                .unwrap_or(false)
-            {
-                "unknown"
-            } else {
-                "unknown"
-            }
+            // `agy` exposes no non-interactive auth status command; ACP probe is the only
+            // reliable signal and happens on first real request, so report "unknown" here.
+            "unknown"
         }
         CliKind::Opencode => {
             if check_opencode_auth_exists() {

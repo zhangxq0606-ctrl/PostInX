@@ -39,10 +39,10 @@ export function formatNativeDisconnectError(rawMessage?: string): string {
   const msg = rawMessage || '';
   const lower = msg.toLowerCase();
   if (lower.includes('not found')) {
-    return '未找到本机 CLI 宿主，请先运行 native-host/scripts/install-win.bat 完成注册';
+    return '未找到本机 CLI 宿主，请先运行 native-host/scripts/install-win.bat（macOS 为 install-mac.sh）完成注册';
   }
   if (lower.includes('forbidden')) {
-    return '本机宿主拒绝访问（扩展 ID 未匹配），请重新运行 install-win.bat';
+    return '本机宿主拒绝访问（扩展 ID 未匹配），请重新运行 install-win.bat（macOS 为 install-mac.sh）';
   }
   if (!msg) {
     return '本机 CLI 宿主已断开连接，请重试';

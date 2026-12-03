@@ -6,9 +6,9 @@
 
 ### 浏览器扩展（`extension/`）
 
-```powershell
-cd D:\project\X-translate\extension
-npm install
+```bash
+cd extension
+npm ci            # 优先用 ci，避免洗掉 package-lock.json 里 win32-x64 / darwin-arm64 双端可选包
 npm run typecheck
 npm run test
 npm run build
@@ -18,13 +18,13 @@ npm run build
 
 ### Rust Native Messaging 宿主（`native-host/`）
 
-```powershell
-cd D:\project\X-translate\native-host
+```bash
+cd native-host
 cargo test
 cargo build --release
 ```
 
-生成单个可执行文件 `native-host/target/release/postinx-host.exe`（保持默认 `SUBSYSTEM:CONSOLE`，由 Chrome 115+ 无黑窗隐藏拉起）。
+Windows 生成 `native-host/target/release/postinx-host.exe`（保持默认 `SUBSYSTEM:CONSOLE`，由 Chrome 115+ 无黑窗隐藏拉起）；macOS 生成同目录下的 `postinx-host`（Mach-O arm64/x86_64）。
 
 ### 一键打包发布包
 
@@ -36,13 +36,29 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\package-win.ps1
 
 会串联执行扩展类型检查/单测/构建、Rust 单测/Release 编译，并输出 `dist/postinx-win-x64.zip`（含 `extension/`、`native-host/` 与一键注册脚本）。
 
-- **macOS (Apple Silicon / Intel，待 Mac 真机实测)**：
+- **macOS（Apple Silicon / Intel，已在 Apple Silicon 真机验证）**：
 
 ```bash
+cd extension && npm ci && cd ..
 bash scripts/package-mac.sh
 ```
 
-会在对应架构 Mac 上输出 `dist/postinx-macos-arm64.zip`。
+会依次执行扩展类型检查/单测/构建、Rust 单测、本机架构 Release 编译，并输出 `dist/postinx-macos-arm64.zip`（Intel 机器自动输出 `dist/postinx-macos-x86_64.zip`），压缩包内含 `extension/`、`native-host/postinx-host` 与两个注册脚本。
+
+macOS 侧依赖：Node.js 20+（Homebrew 或 nvm 安装），Rust 稳定版工具链（`rustup`，含 `aarch64-apple-darwin` target），Xcode Command Line Tools（提供 `cc`/`ld`）。宿主用 `cargo build` 直接调用系统链接器，无需额外交叉编译工具。
+
+### macOS 真机验证记录（2026-12-03，Apple Silicon / macOS 15.8）
+
+在本机 `arm64`、`node v24.21.0`、`cargo 1.100.0` 环境全流程通过：
+
+- `npm ci` 正常安装，`@esbuild/darwin-arm64` 与 `@rollup/rollup-darwin-arm64` 可选包解析成功，双端锁文件未被改写。
+- 扩展类型检查通过，单测 10/10 通过；Rust 单测 5/5 通过；Release 产物为 `Mach-O 64-bit executable arm64`，大小约 1.8 MB，编译零警告。
+- `bash native-host/scripts/install-mac.sh` 成功写入 Chrome 与 Edge 的 `NativeMessagingHosts/com.postinx.host.json`，`path` 指向绝对路径且可执行位正常。
+- 以 Chrome 同构的最小 `PATH`（`/usr/bin:/bin:/usr/sbin:/sbin`，无 shell 初始化）直接拉起宿主：`ping` 返回 `pong`，`detect` 在 0.33 秒内识别出 `codex-cli 0.170.0`（nvm 路径）、`agy 1.5.18`（Homebrew 路径）、`opencode v2.4.3`（nvm 路径），说明 Homebrew 与 nvm 目录补全生效。
+- 真实 `translate`：Codex 返回 20+ 个流式 `delta` 后 `done`，OpenCode 正常出字；`scutil --proxy` 中的 `127.0.0.1:7897` 被识别并以 `HTTP_PROXY`/`HTTPS_PROXY` 注入子进程，实测子进程经该代理建立连接。
+- 管道关闭：宿主在 0.02~0.05 秒内以退出码 0 结束，`node_repl`、`codex`、`opencode acp` 及其拉起的 MCP 子进程全部回收，无孤儿残留；`cancel` 请求能在 1 秒内返回「已取消转换」。
+- 已知限制：`agy` 返回 `FAILED_PRECONDITION: User location is not supported`，属 Antigravity 服务端地区限制，与宿主实现无关；`agy` 也没有非交互式登录状态查询命令，因此界面显示「待调用验证」，首次真实请求时才会给出具体原因。
+- 已修复：Codex 在未显式指定模型时会继承 `~/.codex/config.toml` 的模型，若该模型不被当前 ChatGPT 账号支持就整条链路失败。现在宿主在未指定模型时自动从 `model/list` 选取可见的默认模型，并对该错误给出可操作提示。
 
 ---
 
@@ -82,12 +98,17 @@ bash native-host/scripts/install-mac.sh
 ## 4. 常见故障排障
 
 - **扩展提示「未找到本机 CLI 宿主」**
-  - 确认已编译 `postinx-host.exe` 并运行过 `install-win.bat`；检查注册表默认值指向的 `com.postinx.host.json` 文件与其中 `path` 字段的 `.exe` 路径均存在。
+  - Windows：确认已编译 `postinx-host.exe` 并运行过 `install-win.bat`；检查注册表默认值指向的 `com.postinx.host.json` 文件与其中 `path` 字段的 `.exe` 路径均存在。
+  - macOS：确认已运行 `bash native-host/scripts/install-mac.sh`，并检查 `~/Library/Application Support/Google/Chrome/NativeMessagingHosts/com.postinx.host.json` 中 `path` 指向的二进制存在且 `chmod +x` 生效。
 - **扩展提示「本机宿主拒绝访问（扩展 ID 未匹配）」**
   - 在扩展管理页核对 `PostInX` ID 是否为 `icphdjpgoejfabfckjnlcphgopogfpgo`；确保不要删改 `extension/manifest.json` 的 `"key"` 字段。
 - **Chrome PWA 独立窗口未生效**
   - 更新扩展后需在扩展页点击 `↻`，然后彻底关闭 X 独立应用窗口再重开（或按 `Ctrl + Shift + R` 硬刷新）。
 - **Antigravity 提示「未登录」或「Authentication required」**
   - 即使桌面端 Antigravity 已登录，独立 `agy` CLI 仍可能需要首次授权；在普通终端执行 `agy` 完成登录即可，或先切换 `Codex` / `OpenCode`。
+- **Antigravity 提示「User location is not supported」**
+  - 这是 Antigravity 服务端的地区限制，不是宿主故障；换用 `Codex` / `OpenCode`，或在可用的网络与账号地区下重试。
+- **Codex 提示「模型不被该账号支持」**
+  - 以前未显式选模型时会继承 `~/.codex/config.toml` 的模型；现在宿主会自动选当前账号可见的默认模型，仍报错时在扩展里点「读取列表」手动选一个可用模型。
 - **更新扩展与宿主的推荐顺序**
-  - 修改扩展源码后重新 `npm run build`，在扩展页点 `↻` 并刷新 `x.com`；修改 Rust 源码后先关掉依赖它的活跃连接（或点击 `↻` 重载扩展后台释放 `.exe` 占用），再运行 `cargo build --release`。
+  - 修改扩展源码后重新 `npm run build`，在扩展页点 `↻` 并刷新 `x.com`；修改 Rust 源码后先关掉依赖它的活跃连接（或点击 `↻` 重载扩展后台释放宿主占用），再运行 `cargo build --release`（macOS 重新跑一次 `bash native-host/scripts/install-mac.sh` 刷新清单路径）。
