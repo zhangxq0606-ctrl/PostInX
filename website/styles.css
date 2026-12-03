@@ -782,12 +782,19 @@ textarea {
 }
 
 .scrub-range {
+  --scrub-pct: 50%;
   width: 100%;
   margin: 0;
   appearance: none;
   height: 6px;
   border-radius: 999px;
-  background: rgba(234, 240, 245, 0.12);
+  background: linear-gradient(
+    90deg,
+    var(--accent) 0%,
+    var(--accent) var(--scrub-pct),
+    rgba(234, 240, 245, 0.12) var(--scrub-pct),
+    rgba(234, 240, 245, 0.12) 100%
+  );
   outline: none;
   cursor: pointer;
 }
@@ -799,12 +806,17 @@ textarea {
   border-radius: 999px;
   background: var(--accent);
   border: 2px solid #ffffff;
-  box-shadow: 0 2px 10px rgba(29, 155, 240, 0.55);
-  transition: transform 140ms var(--ease);
+  box-shadow: 0 2px 12px rgba(29, 155, 240, 0.55);
+  transition: transform 140ms var(--ease), box-shadow 220ms var(--ease);
 }
 
 .scrub-range::-webkit-slider-thumb:hover {
-  transform: scale(1.12);
+  transform: scale(1.14);
+}
+
+.compare-stage.is-gliding .scrub-range::-webkit-slider-thumb {
+  transform: scale(1.1);
+  box-shadow: 0 0 0 5px rgba(29, 155, 240, 0.2), 0 2px 14px rgba(29, 155, 240, 0.68);
 }
 
 .compare-tweet {
@@ -815,13 +827,39 @@ textarea {
   color: var(--fg);
 }
 
+.compare-tweet.is-entering,
+.compare-notes.is-entering {
+  animation: compareReveal 340ms var(--ease) both;
+}
+
+@keyframes compareReveal {
+  from {
+    opacity: 0.28;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 .fluff-cut {
   color: #f48372;
   text-decoration: line-through;
   text-decoration-thickness: 1.5px;
-  background: rgba(244, 93, 72, 0.12);
+  background: rgba(244, 93, 72, 0.14);
   padding: 1px 4px;
   border-radius: 4px;
+  animation: fluffPulse 520ms var(--ease) both;
+}
+
+@keyframes fluffPulse {
+  from {
+    background: rgba(244, 93, 72, 0.34);
+  }
+  to {
+    background: rgba(244, 93, 72, 0.14);
+  }
 }
 
 .tag-keep {

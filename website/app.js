@@ -288,15 +288,29 @@ loadPreset('launch');
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   let currentIdx = 1;
+  let sliderPos = 100;
   let userTookControl = false;
   let hoverPaused = false;
   let inView = false;
-  let autoTimer = null;
+  let autoTimeout = null;
+  let glideRaf = null;
 
-  function renderStage(idx) {
+  function setSliderVisual(pos) {
+    sliderPos = Math.max(0, Math.min(200, pos));
+    slider.value = String(Math.round(sliderPos));
+    slider.style.setProperty('--scrub-pct', `${(sliderPos / 200) * 100}%`);
+  }
+
+  function triggerReveal(el) {
+    if (!el || reducedMotion) return;
+    el.classList.remove('is-entering');
+    void el.offsetWidth;
+    el.classList.add('is-entering');
+  }
+
+  function applyStageContent(idx) {
     currentIdx = idx;
     const item = STAGES[idx] || STAGES[1];
-    slider.value = String(idx);
     badgeEl.textContent = item.badge;
     badgeEl.className = `compare-badge ${item.badgeClass}`.trim();
     countEl.textContent = item.count;
@@ -304,32 +318,106 @@ loadPreset('launch');
     tweetEl.innerHTML = item.html;
     notesEl.innerHTML = item.notes.map((n) => `<span>${n}</span>`).join('');
     steps.forEach((btn) => btn.classList.toggle('is-active', Number(btn.dataset.stage) === idx));
+    triggerReveal(tweetEl);
+    triggerReveal(notesEl);
   }
 
-  function stopAutoCycle() {
-    if (autoTimer !== null) {
-      clearInterval(autoTimer);
-      autoTimer = null;
+  function renderStage(idx, animateThumb = false) {
+    const clamped = Math.max(0, Math.min(2, idx));
+    if (clamped !== currentIdx || tweetEl.innerHTML === '') {
+      applyStageContent(clamped);
+    }
+    const targetPos = clamped * 100;
+    if (animateThumb && !reducedMotion) {
+      glideTo(targetPos, 640);
+    } else {
+      cancelGlide();
+      setSliderVisual(targetPos);
     }
   }
 
-  function syncAutoCycle() {
+  function cancelGlide() {
+    if (glideRaf !== null) {
+      cancelAnimationFrame(glideRaf);
+      glideRaf = null;
+    }
+    stageEl?.classList.remove('is-gliding');
+  }
+
+  function glideTo(targetPos, durationMs, onDone) {
+    cancelGlide();
+    const startPos = sliderPos;
+    const dist = targetPos - startPos;
+    if (Math.abs(dist) < 1 || reducedMotion) {
+      setSliderVisual(targetPos);
+      if (onDone) onDone();
+      return;
+    }
+    const startTime = performance.now();
+    stageEl?.classList.add('is-gliding');
+
+    function step(now) {
+      const t = Math.min(1, (now - startTime) / durationMs);
+      const eased = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      const nextPos = startPos + dist * eased;
+      setSliderVisual(nextPos);
+      const crossedIdx = nextPos < 66 ? 0 : nextPos < 134 ? 1 : 2;
+      if (crossedIdx !== currentIdx) {
+        applyStageContent(crossedIdx);
+      }
+      if (t < 1) {
+        glideRaf = requestAnimationFrame(step);
+      } else {
+        glideRaf = null;
+        stageEl?.classList.remove('is-gliding');
+        if (onDone) onDone();
+      }
+    }
+
+    glideRaf = requestAnimationFrame(step);
+  }
+
+  function stopAutoCycle() {
+    if (autoTimeout !== null) {
+      clearTimeout(autoTimeout);
+      autoTimeout = null;
+    }
+  }
+
+  function scheduleNextStep(delayMs = 2100) {
     stopAutoCycle();
     if (reducedMotion || userTookControl || hoverPaused || !inView) return;
-    autoTimer = setInterval(() => {
-      renderStage((currentIdx + 1) % STAGES.length);
-    }, 2600);
+    autoTimeout = setTimeout(() => {
+      if (reducedMotion || userTookControl || hoverPaused || !inView) return;
+      const nextIdx = (currentIdx + 1) % STAGES.length;
+      const holdMs = nextIdx === 2 ? 2700 : nextIdx === 0 ? 1900 : 2200;
+      const glideMs = nextIdx === 0 ? 820 : 680;
+      glideTo(nextIdx * 100, glideMs, () => scheduleNextStep(holdMs));
+    }, delayMs);
   }
 
   slider.addEventListener('input', () => {
     userTookControl = true;
     stopAutoCycle();
-    renderStage(Number(slider.value));
+    cancelGlide();
+    const val = Number(slider.value);
+    setSliderVisual(val);
+    const idx = val < 66 ? 0 : val < 134 ? 1 : 2;
+    if (idx !== currentIdx) {
+      applyStageContent(idx);
+    }
   });
+
+  slider.addEventListener('change', () => {
+    const val = Number(slider.value);
+    const nearest = val < 66 ? 0 : val < 134 ? 1 : 2;
+    renderStage(nearest, true);
+  });
+
   steps.forEach((btn) => btn.addEventListener('click', () => {
     userTookControl = true;
     stopAutoCycle();
-    renderStage(Number(btn.dataset.stage));
+    renderStage(Number(btn.dataset.stage), true);
   }));
 
   if (stageEl) {
@@ -339,19 +427,25 @@ loadPreset('launch');
     });
     stageEl.addEventListener('mouseleave', () => {
       hoverPaused = false;
-      syncAutoCycle();
+      scheduleNextStep(1400);
     });
 
     if ('IntersectionObserver' in window) {
       const io = new IntersectionObserver((entries) => {
-        inView = entries.some((entry) => entry.isIntersecting);
-        syncAutoCycle();
-      }, { threshold: 0.35 });
+        const nowVisible = entries.some((entry) => entry.isIntersecting);
+        if (nowVisible === inView) return;
+        inView = nowVisible;
+        if (inView) {
+          scheduleNextStep(1100);
+        } else {
+          stopAutoCycle();
+        }
+      }, { threshold: 0.18 });
       io.observe(stageEl);
     }
   }
 
-  renderStage(1);
+  renderStage(1, false);
 })();
 
 // Section 3: Dual-engine & CLI dock switcher
