@@ -1,11 +1,11 @@
 <div align="center">
-  <img src="extension/assets/icon.svg" alt="PostInX Logo" width="84" height="84" />
-  <h1>PostInX</h1>
+  <img src="extension/assets/icon.svg" alt="SayOnX Logo" width="84" height="84" />
+  <h1>SayOnX</h1>
   <p><strong>Write in Chinese on X, stream idiomatic English in place, and restore anytime.</strong></p>
   <p>在桌面端 X（Twitter）发帖与回复框内直接用中文写草稿，一键转为地道英文，不满意随时无损还原。</p>
   <p>
-    <a href="https://postinx.captainxq.me/"><strong>在线交互演示</strong></a> ·
-    <a href="https://github.com/zhangxq0606-ctrl/PostInX/releases/latest"><strong>下载 Windows / macOS 版 v0.1.1</strong></a>
+    <a href="https://sayonx.captainxq.me/"><strong>在线交互演示</strong></a> ·
+    <a href="https://github.com/zhangxq0606-ctrl/SayOnX/releases/latest"><strong>下载 Windows / macOS 版 v0.2.0</strong></a>
   </p>
   <p>
     <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT" /></a>
@@ -15,17 +15,17 @@
 ---
 
 <div align="center">
-  <img src="docs/assets/demo.png" alt="PostInX 实机转换前后效果" width="840" />
+  <img src="docs/assets/demo.png" alt="SayOnX 实机转换前后效果" width="840" />
 </div>
 
 ## 快速开始（Windows / macOS / Chrome & Edge）
 
-无需安装任何开发环境，在 [在线交互演示页](https://postinx.captainxq.me/) 可先直接试玩交互手感；本地安装只需三步。Windows 与 macOS 步骤一致，仅注册脚本不同。
+无需安装任何开发环境，在 [在线交互演示页](https://sayonx.captainxq.me/) 可先直接试玩交互手感；本地安装只需三步。Windows 与 macOS 步骤一致，仅注册脚本不同。
 
-1. **下载发行包**：在 [Releases](https://github.com/zhangxq0606-ctrl/PostInX/releases/latest) 下载 `postinx-win-x64.zip` 或 `postinx-macos-arm64.zip` 并解压到本地目录。
+1. **下载发行包**：在 [Releases](https://github.com/zhangxq0606-ctrl/SayOnX/releases/latest) 下载 `sayonx-win-x64.zip` 或 `sayonx-macos-arm64.zip` 并解压到本地目录。
 2. **加载扩展**：打开 `chrome://extensions`（或 `edge://extensions`），开启右上角「**开发者模式**」，点击「**加载已解压的扩展程序**」，选择解压目录中的 `extension/` 文件夹。
 3. **任选一种驱动方式**：
-   - **API Key 直连**：点击浏览器工具栏 PostInX 图标，填入 DeepSeek 或任意 OpenAI 兼容密钥保存即可使用。
+   - **API Key 直连**：点击浏览器工具栏 SayOnX 图标，填入 DeepSeek 或任意 OpenAI 兼容密钥保存即可使用。
    - **本机 CLI 额度**：Windows 双击运行解压包内的 `native-host\install-win.bat`（无需管理员权限），macOS 在解压目录执行 `bash native-host/install-mac.sh`，即可复用本机已登录的 `Codex`、`Antigravity` 或 `OpenCode`。
 
 ---
@@ -44,11 +44,11 @@
 如需自行编译打包（需 Node.js 20+ 与 Rust `cargo`）：
 
 ```bash
-# Windows（输出 extension/dist/ 与 dist/postinx-win-x64.zip）
+# Windows（输出 extension/dist/ 与 dist/sayonx-win-x64.zip）
 cd extension && npm ci && cd ..
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\package-win.ps1
 
-# macOS（输出 extension/dist/ 与 dist/postinx-macos-arm64.zip）
+# macOS（输出 extension/dist/ 与 dist/sayonx-macos-arm64.zip）
 cd extension && npm ci && cd ..
 bash scripts/package-mac.sh
 ```

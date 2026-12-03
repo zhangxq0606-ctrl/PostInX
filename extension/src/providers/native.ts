@@ -2,7 +2,7 @@ import { buildSystemPrompt, buildUserPrompt, cleanModelOutput, stripZeroWidthFor
 import type { CliStatus, NativeModelInfo, NativeProvider, Settings } from '../shared/types';
 import { applyVerifiedStatus, loadVerifiedClis, markCliVerified } from '../shared/verified';
 
-export const NATIVE_HOST_NAME = 'com.postinx.host';
+export const NATIVE_HOST_NAME = 'com.sayonx.host';
 
 type HostReply =
   | { type: 'pong'; requestId: string }

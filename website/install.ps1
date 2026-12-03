@@ -1,32 +1,32 @@
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 
-$Version = if ($env:POSTINX_VERSION) { $env:POSTINX_VERSION } else { 'v0.1.1' }
-$Repo = 'zhangxq0606-ctrl/PostInX'
-$Asset = 'postinx-win-x64.zip'
-$InstallDir = if ($env:POSTINX_INSTALL_DIR) { $env:POSTINX_INSTALL_DIR } else { Join-Path $env:LOCALAPPDATA 'PostInX' }
+$Version = if ($env:SAYONX_VERSION) { $env:SAYONX_VERSION } else { 'v0.2.0' }
+$Repo = 'zhangxq0606-ctrl/SayOnX'
+$Asset = 'sayonx-win-x64.zip'
+$InstallDir = if ($env:SAYONX_INSTALL_DIR) { $env:SAYONX_INSTALL_DIR } else { Join-Path $env:LOCALAPPDATA 'SayOnX' }
 
 try {
   [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor 3072
 } catch {}
 
-$TempRoot = Join-Path ([System.IO.Path]::GetTempPath()) ("postinx-install-" + [Guid]::NewGuid().ToString('N'))
+$TempRoot = Join-Path ([System.IO.Path]::GetTempPath()) ("sayonx-install-" + [Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $TempRoot -Force | Out-Null
 
 try {
   $ZipPath = Join-Path $TempRoot $Asset
-  if ($env:POSTINX_INSTALL_ZIP -and (Test-Path -LiteralPath $env:POSTINX_INSTALL_ZIP)) {
-    Copy-Item -LiteralPath $env:POSTINX_INSTALL_ZIP -Destination $ZipPath -Force
+  if ($env:SAYONX_INSTALL_ZIP -and (Test-Path -LiteralPath $env:SAYONX_INSTALL_ZIP)) {
+    Copy-Item -LiteralPath $env:SAYONX_INSTALL_ZIP -Destination $ZipPath -Force
   } else {
     $Urls = @(
-      "https://postinx.captainxq.me/dl/$Version/$Asset",
+      "https://sayonx.captainxq.me/dl/$Version/$Asset",
       "https://ghfast.top/https://github.com/$Repo/releases/download/$Version/$Asset",
       "https://github.com/$Repo/releases/download/$Version/$Asset"
     )
     $Downloaded = $false
     $CurlExe = Get-Command curl.exe -ErrorAction SilentlyContinue
     foreach ($Url in $Urls) {
-      Write-Host "Downloading PostInX $Version from $Url ..."
+      Write-Host "Downloading SayOnX $Version from $Url ..."
       try {
         if ($CurlExe) {
           & $CurlExe.Source -fsSL --connect-timeout 15 --max-time 180 $Url -o $ZipPath
@@ -60,7 +60,7 @@ try {
   $HostTarget = Join-Path $InstallDir 'native-host'
   $IsUpgrade = Test-Path -LiteralPath $ExtTarget
 
-  Get-Process -Name 'postinx-host' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+  Get-Process -Name 'sayonx-host' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
 
   New-Item -ItemType Directory -Path $InstallDir -Force | Out-Null
   if (Test-Path -LiteralPath $ExtTarget) { Remove-Item -LiteralPath $ExtTarget -Recurse -Force }
@@ -77,9 +77,9 @@ try {
   & (Join-Path $HostTarget 'install-win.ps1')
 
   Write-Host ''
-  Write-Host "PostInX $Version ready at: $InstallDir"
+  Write-Host "SayOnX $Version ready at: $InstallDir"
 
-  if ($env:POSTINX_SKIP_GUI -ne '1') {
+  if ($env:SAYONX_SKIP_GUI -ne '1') {
     try { Set-Clipboard -Value 'chrome://extensions' } catch {}
     if (-not $IsUpgrade) {
       Start-Process explorer.exe -ArgumentList "/select,`"$ExtTarget`""
@@ -87,7 +87,7 @@ try {
   }
 
   if ($IsUpgrade) {
-    Write-Host 'Updated in place. Open chrome://extensions (already copied) and click reload on PostInX.'
+    Write-Host 'Updated in place. Open chrome://extensions (already copied) and click reload on SayOnX.'
   } else {
     Write-Host 'Next (first time only):'
     Write-Host '  1. Paste chrome://extensions in Chrome/Edge (already copied to clipboard) and enable Developer mode.'

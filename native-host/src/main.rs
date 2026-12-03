@@ -59,11 +59,11 @@ fn spawn_stdout_writer() -> mpsc::UnboundedSender<OutgoingMessage> {
                 match serde_json::to_vec(&msg) {
                     Ok(bytes) => {
                         if let Err(err) = framing::write_frame(&mut lock, &bytes) {
-                            eprintln!("[postinx-host] stdout write failed: {err}");
+                            eprintln!("[sayonx-host] stdout write failed: {err}");
                         }
                     }
                     Err(err) => {
-                        eprintln!("[postinx-host] serialize failed: {err}");
+                        eprintln!("[sayonx-host] serialize failed: {err}");
                     }
                 }
             }
@@ -75,7 +75,7 @@ fn spawn_stdout_writer() -> mpsc::UnboundedSender<OutgoingMessage> {
 #[tokio::main]
 async fn main() {
     std::panic::set_hook(Box::new(|info| {
-        eprintln!("[postinx-host panic] {info}");
+        eprintln!("[sayonx-host panic] {info}");
     }));
 
     let mut in_rx = spawn_stdin_reader();
@@ -88,7 +88,7 @@ async fn main() {
         match ev {
             ReaderEvent::Eof => break,
             ReaderEvent::Error(err) => {
-                eprintln!("[postinx-host] stdin read error: {err}");
+                eprintln!("[sayonx-host] stdin read error: {err}");
                 break;
             }
             ReaderEvent::Frame(bytes) => {
@@ -98,7 +98,7 @@ async fn main() {
                 let msg = match serde_json::from_slice::<IncomingMessage>(&bytes) {
                     Ok(m) => m,
                     Err(err) => {
-                        eprintln!("[postinx-host] invalid incoming JSON: {err}");
+                        eprintln!("[sayonx-host] invalid incoming JSON: {err}");
                         continue;
                     }
                 };

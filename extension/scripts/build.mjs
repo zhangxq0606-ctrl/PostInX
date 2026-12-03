@@ -52,7 +52,7 @@ async function main() {
     cp(path.join(rootDir, 'assets/icons/icon128.png'), path.join(distDir, 'icons/icon128.png')),
   ]);
 
-  console.log('Built PostInX extension to extension/dist');
+  console.log('Built SayOnX extension to extension/dist');
 }
 
 main().catch((err) => {

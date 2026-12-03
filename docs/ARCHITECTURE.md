@@ -1,4 +1,4 @@
-# PostInX 架构
+# SayOnX 架构
 
 ## 路线选择与证据
 
@@ -43,7 +43,7 @@
         │
         └──[模式 B：本机 CLI 额度]──► chrome.runtime.connectNative（4B 原生序长度头 + UTF-8 JSON）
                                           ▼
-                                    [postinx-host.exe（Rust，Console 子系统）]
+                                    [sayonx-host.exe（Rust，Console 子系统）]
                                       ├── 专用阻塞读线程（stdin EOF 判退）+ 专用写线程（stdout 独占 <1MB）
                                       ├── 进程池与会话预热（Codex app-server / ACP: agy · opencode）
                                       └── 空临时目录 + 禁用工具隔离 + Windows 进程树清理
@@ -67,7 +67,7 @@
     - `codex`：`codex app-server --stdio`（JSONL 无 `"jsonrpc"` 头、`sandbox: "read-only"`、`approvalPolicy: "never"`、`ephemeral: true`）；未显式指定模型时先查 `model/list` 选当前账号可见的默认模型，避免继承 `~/.codex/config.toml` 中不可用的模型。
     - `acp`：`agy acp` 与 `opencode acp`（标准 JSON-RPC 2.0、`clientCapabilities: {}` 禁用 `fs`/`terminal`、拒绝 `session/request_permission`、`session/set_config_option` 选模型）。
   - `scripts/install-win.ps1`：写入无 BOM Native Host 清单与 Chrome/Edge `HKCU` UTF-16 注册表项。
-  - `scripts/install-mac.sh`：为二进制补可执行位并解除 Gatekeeper 隔离属性，写入 Chrome 与 Edge 的 `~/Library/Application Support/*/NativeMessagingHosts/com.postinx.host.json`。
+  - `scripts/install-mac.sh`：为二进制补可执行位并解除 Gatekeeper 隔离属性，写入 Chrome 与 Edge 的 `~/Library/Application Support/*/NativeMessagingHosts/com.sayonx.host.json`。
 
 ## 公共契约
 
@@ -77,7 +77,7 @@
   - 扩展 → 宿主：`ping`、`detect`、`models`（`provider`）、`warm`（`provider`, `model?`）、`translate`（`requestId`, `provider`, `model?`, `system`, `prompt`）、`cancel`（`requestId`）。
   - 宿主 → 扩展：`pong`、`detect_result`（`clis[]`）、`models_result`（`provider`, `models[]`）、`warm_result`（`provider`, `ok`）、`delta`（`requestId`, `chunk`）、`done`（`requestId`, `text`）、`error`（`requestId`, `message`）。
 - **MAIN world 桥接事件契约**：`xtr:write`（`{ rid, backupKey, mode: 'backup' | 'stream' | 'commit' | 'restore', text, backupIfMissing? }`）、`xtr:clear-backup`（`{ backupKey }`）与 `xtr:ack`（`{ rid, ok, usedFallback?, err? }`）。
-- **本地凭据边界**：API Key 仅存于 `chrome.storage.local`；Native Host 清单写入位置为 Windows 的 `HKCU` 注册表项、macOS 的 `~/Library/Application Support/{Google.Chrome,Microsoft Edge}/NativeMessagingHosts/com.postinx.host.json`，两者的 `allowed_origins` 均仅允许固定扩展 ID `chrome-extension://icphdjpgoejfabfckjnlcphgopogfpgo/`。
+- **本地凭据边界**：API Key 仅存于 `chrome.storage.local`；Native Host 清单写入位置为 Windows 的 `HKCU` 注册表项、macOS 的 `~/Library/Application Support/{Google.Chrome,Microsoft Edge}/NativeMessagingHosts/com.sayonx.host.json`，两者的 `allowed_origins` 均仅允许固定扩展 ID `chrome-extension://icphdjpgoejfabfckjnlcphgopogfpgo/`。
 
 ## 有效技术决策
 

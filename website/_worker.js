@@ -1,6 +1,6 @@
-const GITHUB_REPO = 'zhangxq0606-ctrl/PostInX';
+const GITHUB_REPO = 'zhangxq0606-ctrl/SayOnX';
 const ALLOWED_PATH =
-  /^\/dl\/(v\d+\.\d+\.\d+)\/(postinx-(?:win-x64|macos-arm64)\.zip|SHA256SUMS\.txt)$/;
+  /^\/dl\/(v\d+\.\d+\.\d+)\/(sayonx-(?:win-x64|macos-arm64)\.zip|SHA256SUMS\.txt)$/;
 
 function contentTypeFor(file) {
   if (file === 'SHA256SUMS.txt') return 'text/plain; charset=utf-8';
@@ -25,7 +25,7 @@ export default {
 
     const [, tag, file] = match;
     const upstreamUrl = `https://github.com/${GITHUB_REPO}/releases/download/${tag}/${file}`;
-    const headers = new Headers({ 'User-Agent': 'PostInX-Pages-Download/1.0' });
+    const headers = new Headers({ 'User-Agent': 'SayOnX-Pages-Download/1.0' });
     const range = request.headers.get('range');
     if (range) headers.set('Range', range);
 

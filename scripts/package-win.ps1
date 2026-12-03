@@ -4,8 +4,8 @@ $RootDir = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
 $ExtDir = Join-Path $RootDir 'extension'
 $HostDir = Join-Path $RootDir 'native-host'
 $OutRoot = Join-Path $RootDir 'dist'
-$BundleDir = Join-Path $OutRoot 'postinx-win-x64'
-$ZipPath = Join-Path $OutRoot 'postinx-win-x64.zip'
+$BundleDir = Join-Path $OutRoot 'sayonx-win-x64'
+$ZipPath = Join-Path $OutRoot 'sayonx-win-x64.zip'
 
 Push-Location $ExtDir
 try {
@@ -42,7 +42,7 @@ New-Item -ItemType Directory -Path $ExtOut -Force | Out-Null
 New-Item -ItemType Directory -Path $HostOut -Force | Out-Null
 
 Copy-Item -Path (Join-Path $ExtDir 'dist\*') -Destination $ExtOut -Recurse -Force
-Copy-Item -LiteralPath (Join-Path $HostDir 'target\release\postinx-host.exe') -Destination $HostOut -Force
+Copy-Item -LiteralPath (Join-Path $HostDir 'target\release\sayonx-host.exe') -Destination $HostOut -Force
 Copy-Item -LiteralPath (Join-Path $HostDir 'scripts\install-win.ps1') -Destination $HostOut -Force
 Copy-Item -LiteralPath (Join-Path $HostDir 'scripts\install-win.bat') -Destination $HostOut -Force
 Copy-Item -LiteralPath (Join-Path $HostDir 'scripts\uninstall-win.ps1') -Destination $HostOut -Force

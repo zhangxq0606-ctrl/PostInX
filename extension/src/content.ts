@@ -455,7 +455,7 @@ async function startTranslation(ed: HTMLElement, fromRegenerate = false): Promis
   let port: chrome.runtime.Port;
   const requestId = nextId('req');
   try {
-    port = chrome.runtime.connect({ name: 'postinx-stream' });
+    port = chrome.runtime.connect({ name: 'sayonx-stream' });
   } catch (err) {
     session.state = 'idle';
     session.activePort = null;
@@ -832,7 +832,7 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
   if (areaName !== 'local') {
     return;
   }
-  const updated = (changes['postinx_settings_v1'] ?? changes['x_translate_settings_v1'])?.newValue as
+  const updated = changes['sayonx_settings_v1']?.newValue as
     | { shortcutEnabled?: boolean }
     | undefined;
   if (updated && typeof updated.shortcutEnabled === 'boolean') {

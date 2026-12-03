@@ -1,10 +1,10 @@
 [package]
-name = "postinx-host"
-version = "0.1.1"
+name = "sayonx-host"
+version = "0.2.0"
 edition = "2024"
 rust-version = "1.85"
 license = "MIT"
-description = "Clean-room Chrome Native Messaging host bridging PostInX to local Codex, Antigravity, and OpenCode CLIs."
+description = "Clean-room Chrome Native Messaging host bridging SayOnX to local Codex, Antigravity, and OpenCode CLIs."
 
 [dependencies]
 anyhow = "1"

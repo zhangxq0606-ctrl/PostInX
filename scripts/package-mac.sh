@@ -13,8 +13,8 @@ else
   TAG="macos-$ARCH"
 fi
 
-BUNDLE_DIR="$OUT_ROOT/postinx-$TAG"
-ZIP_PATH="$OUT_ROOT/postinx-$TAG.zip"
+BUNDLE_DIR="$OUT_ROOT/sayonx-$TAG"
+ZIP_PATH="$OUT_ROOT/sayonx-$TAG.zip"
 
 (cd "$EXT_DIR" && npm run typecheck && npm run test && npm run build)
 (cd "$HOST_DIR" && cargo test && cargo build --release)
@@ -23,8 +23,8 @@ rm -rf "$BUNDLE_DIR" "$ZIP_PATH"
 mkdir -p "$BUNDLE_DIR/extension" "$BUNDLE_DIR/native-host"
 
 cp -R "$EXT_DIR/dist/"* "$BUNDLE_DIR/extension/"
-cp "$HOST_DIR/target/release/postinx-host" "$BUNDLE_DIR/native-host/postinx-host"
-chmod +x "$BUNDLE_DIR/native-host/postinx-host"
+cp "$HOST_DIR/target/release/sayonx-host" "$BUNDLE_DIR/native-host/sayonx-host"
+chmod +x "$BUNDLE_DIR/native-host/sayonx-host"
 cp "$HOST_DIR/scripts/install-mac.sh" "$BUNDLE_DIR/native-host/install-mac.sh"
 cp "$HOST_DIR/scripts/uninstall-mac.sh" "$BUNDLE_DIR/native-host/uninstall-mac.sh"
 chmod +x "$BUNDLE_DIR/native-host/install-mac.sh" "$BUNDLE_DIR/native-host/uninstall-mac.sh"

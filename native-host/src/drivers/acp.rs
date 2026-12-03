@@ -17,13 +17,13 @@ fn ensure_agy_agent_config(sandbox_dir: &Path) {
     let agent_dir = sandbox_dir
         .join(".agents")
         .join("agents")
-        .join("postinx");
+        .join("sayonx");
     if std::fs::create_dir_all(&agent_dir).is_ok() {
         let agent_md = agent_dir.join("agent.md");
         if !agent_md.exists() {
             let content = "\
 ---
-name: postinx
+name: sayonx
 description: Plain text translation agent without tools
 tools: []
 inheritMcp: false
@@ -49,7 +49,7 @@ impl AcpSession {
                         "acp",
                         "--stdio",
                         "--agent",
-                        "postinx",
+                        "sayonx",
                         "--include-default-customizations=false",
                         "--disable-telemetry",
                         "--sandbox",
@@ -77,7 +77,7 @@ impl AcpSession {
                 "protocolVersion": 1,
                 "clientCapabilities": {},
                 "clientInfo": {
-                    "name": "postinx-host",
+                    "name": "sayonx-host",
                     "version": env!("CARGO_PKG_VERSION")
                 }
             }),

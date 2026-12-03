@@ -1,4 +1,4 @@
-# PostInX 运行、安装与排障指南
+# SayOnX 运行、安装与排障指南
 
 > **双端日常协作约定（Windows + macOS）**：以 `main` 为唯一协作主干（不建 `win`/`mac` 长期分支），切换电脑前先执行 `git pull --ff-only origin main`；安装前端依赖优先用 `npm ci` 以保留 `package-lock.json` 中 `win32-x64` 与 `darwin-arm64` 双端可选包。
 
@@ -24,7 +24,7 @@ cargo test
 cargo build --release
 ```
 
-Windows 生成 `native-host/target/release/postinx-host.exe`（保持默认 `SUBSYSTEM:CONSOLE`，由 Chrome 115+ 无黑窗隐藏拉起）；macOS 生成同目录下的 `postinx-host`（Mach-O arm64/x86_64）。
+Windows 生成 `native-host/target/release/sayonx-host.exe`（保持默认 `SUBSYSTEM:CONSOLE`，由 Chrome 115+ 无黑窗隐藏拉起）；macOS 生成同目录下的 `sayonx-host`（Mach-O arm64/x86_64）。
 
 ### 一键打包发布包
 
@@ -34,7 +34,7 @@ Windows 生成 `native-host/target/release/postinx-host.exe`（保持默认 `SUB
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\package-win.ps1
 ```
 
-会串联执行扩展类型检查/单测/构建、Rust 单测/Release 编译，并输出 `dist/postinx-win-x64.zip`（含 `extension/`、`native-host/` 与一键注册脚本）。
+会串联执行扩展类型检查/单测/构建、Rust 单测/Release 编译，并输出 `dist/sayonx-win-x64.zip`（含 `extension/`、`native-host/` 与一键注册脚本）。
 
 - **macOS（Apple Silicon / Intel，已在 Apple Silicon 真机验证）**：
 
@@ -43,7 +43,7 @@ cd extension && npm ci && cd ..
 bash scripts/package-mac.sh
 ```
 
-会依次执行扩展类型检查/单测/构建、Rust 单测、本机架构 Release 编译，并输出 `dist/postinx-macos-arm64.zip`（Intel 机器自动输出 `dist/postinx-macos-x86_64.zip`），压缩包内含 `extension/`、`native-host/postinx-host` 与两个注册脚本。
+会依次执行扩展类型检查/单测/构建、Rust 单测、本机架构 Release 编译，并输出 `dist/sayonx-macos-arm64.zip`（Intel 机器自动输出 `dist/sayonx-macos-x86_64.zip`），压缩包内含 `extension/`、`native-host/sayonx-host` 与两个注册脚本。
 
 macOS 侧依赖：Node.js 20+（Homebrew 或 nvm 安装），Rust 稳定版工具链（`rustup`，含 `aarch64-apple-darwin` target），Xcode Command Line Tools（提供 `cc`/`ld`）。宿主用 `cargo build` 直接调用系统链接器，无需额外交叉编译工具。
 
@@ -53,7 +53,7 @@ macOS 侧依赖：Node.js 20+（Homebrew 或 nvm 安装），Rust 稳定版工�
 
 - `npm ci` 正常安装，`@esbuild/darwin-arm64` 与 `@rollup/rollup-darwin-arm64` 可选包解析成功，双端锁文件未被改写。
 - 扩展类型检查通过，单测 10/10 通过；Rust 单测 5/5 通过；Release 产物为 `Mach-O 64-bit executable arm64`，大小约 1.8 MB，编译零警告。
-- `bash native-host/scripts/install-mac.sh` 成功写入 Chrome 与 Edge 的 `NativeMessagingHosts/com.postinx.host.json`，`path` 指向绝对路径且可执行位正常。
+- `bash native-host/scripts/install-mac.sh` 成功写入 Chrome 与 Edge 的 `NativeMessagingHosts/com.sayonx.host.json`，`path` 指向绝对路径且可执行位正常。
 - 以 Chrome 同构的最小 `PATH`（`/usr/bin:/bin:/usr/sbin:/sbin`，无 shell 初始化）直接拉起宿主：`ping` 返回 `pong`，`detect` 在 0.33 秒内识别出 `codex-cli 0.170.0`（nvm 路径）、`agy 1.5.18`（Homebrew 路径）、`opencode v2.4.3`（nvm 路径），说明 Homebrew 与 nvm 目录补全生效。
 - 真实 `translate`：Codex 返回 20+ 个流式 `delta` 后 `done`，OpenCode 正常出字；`scutil --proxy` 中的 `127.0.0.1:7897` 被识别并以 `HTTP_PROXY`/`HTTPS_PROXY` 注入子进程，实测子进程经该代理建立连接。
 - 管道关闭：宿主在 0.02~0.05 秒内以退出码 0 结束，`node_repl`、`codex`、`opencode acp` 及其拉起的 MCP 子进程全部回收，无孤儿残留；`cancel` 请求能在 1 秒内返回「已取消转换」。
@@ -69,8 +69,8 @@ macOS 侧依赖：Node.js 20+（Homebrew 或 nvm 安装），Rust 稳定版工�
 
 1. **加载扩展**：打开 Chrome（`chrome://extensions`）或 Edge（`edge://extensions`），开启右上角「开发者模式」，点击「加载已解压的扩展程序」，选择 `extension/dist`（或发行包内的 `extension/`）。
 2. **注册 Native Host**（无需管理员权限）：双击运行 [install-win.bat](../native-host/scripts/install-win.bat)（或执行 `powershell -NoProfile -ExecutionPolicy Bypass -File native-host\scripts\install-win.ps1`）。
-   - 该脚本会在 `%LOCALAPPDATA%\postinx\com.postinx.host.json` 生成无 BOM UTF-8 清单；
-   - 并向 `HKCU\Software\Google\Chrome\NativeMessagingHosts\com.postinx.host` 与 `HKCU\Software\Microsoft\Edge\NativeMessagingHosts\com.postinx.host` 写入清单绝对路径。
+   - 该脚本会在 `%LOCALAPPDATA%\sayonx\com.sayonx.host.json` 生成无 BOM UTF-8 清单；
+   - 并向 `HKCU\Software\Google\Chrome\NativeMessagingHosts\com.sayonx.host` 与 `HKCU\Software\Microsoft\Edge\NativeMessagingHosts\com.sayonx.host` 写入清单绝对路径。
 3. **卸载注销**：运行 `powershell -NoProfile -ExecutionPolicy Bypass -File native-host\scripts\uninstall-win.ps1` 清理两项 `HKCU` 注册表项与生成清单。
 
 ### macOS
@@ -82,7 +82,7 @@ macOS 侧依赖：Node.js 20+（Homebrew 或 nvm 安装），Rust 稳定版工�
 bash native-host/scripts/install-mac.sh
 ```
 
-脚本会自动赋予可执行权限并尝试解除 Gatekeeper 隔离属性（`xattr -dr com.apple.quarantine`），随后写入 `~/Library/Application Support/Google/Chrome/NativeMessagingHosts/com.postinx.host.json` 与 Edge 同级目录；卸载运行 `bash native-host/scripts/uninstall-mac.sh`。
+脚本会自动赋予可执行权限并尝试解除 Gatekeeper 隔离属性（`xattr -dr com.apple.quarantine`），随后写入 `~/Library/Application Support/Google/Chrome/NativeMessagingHosts/com.sayonx.host.json` 与 Edge 同级目录；卸载运行 `bash native-host/scripts/uninstall-mac.sh`。
 
 ---
 
@@ -99,10 +99,10 @@ bash native-host/scripts/install-mac.sh
 ## 4. 常见故障排障
 
 - **扩展提示「未找到本机 CLI 宿主」**
-  - Windows：确认已编译 `postinx-host.exe` 并运行过 `install-win.bat`；检查注册表默认值指向的 `com.postinx.host.json` 文件与其中 `path` 字段的 `.exe` 路径均存在。
-  - macOS：确认已运行 `bash native-host/scripts/install-mac.sh`，并检查 `~/Library/Application Support/Google/Chrome/NativeMessagingHosts/com.postinx.host.json` 中 `path` 指向的二进制存在且 `chmod +x` 生效。
+  - Windows：确认已编译 `sayonx-host.exe` 并运行过 `install-win.bat`；检查注册表默认值指向的 `com.sayonx.host.json` 文件与其中 `path` 字段的 `.exe` 路径均存在。
+  - macOS：确认已运行 `bash native-host/scripts/install-mac.sh`，并检查 `~/Library/Application Support/Google/Chrome/NativeMessagingHosts/com.sayonx.host.json` 中 `path` 指向的二进制存在且 `chmod +x` 生效。
 - **扩展提示「本机宿主拒绝访问（扩展 ID 未匹配）」**
-  - 在扩展管理页核对 `PostInX` ID 是否为 `icphdjpgoejfabfckjnlcphgopogfpgo`；确保不要删改 `extension/manifest.json` 的 `"key"` 字段。
+  - 在扩展管理页核对 `SayOnX` ID 是否为 `icphdjpgoejfabfckjnlcphgopogfpgo`；确保不要删改 `extension/manifest.json` 的 `"key"` 字段。
 - **Chrome PWA 独立窗口未生效**
   - 更新扩展后需在扩展页点击 `↻`，然后彻底关闭 X 独立应用窗口再重开（或按 `Ctrl + Shift + R` 硬刷新）。
 - **Antigravity 提示「未登录」或「Authentication required」**

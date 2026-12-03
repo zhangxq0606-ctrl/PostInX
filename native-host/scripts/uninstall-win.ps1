@@ -1,6 +1,6 @@
 $ErrorActionPreference = 'Stop'
 
-$HostName = 'com.postinx.host'
+$HostName = 'com.sayonx.host'
 $RegistryTargets = @(
   "HKCU:\Software\Google\Chrome\NativeMessagingHosts\$HostName",
   "HKCU:\Software\Microsoft\Edge\NativeMessagingHosts\$HostName"
@@ -12,9 +12,9 @@ foreach ($RegPath in $RegistryTargets) {
   }
 }
 
-$ManifestPath = Join-Path (Join-Path $env:LOCALAPPDATA 'postinx') "$HostName.json"
+$ManifestPath = Join-Path (Join-Path $env:LOCALAPPDATA 'sayonx') "$HostName.json"
 if (Test-Path -LiteralPath $ManifestPath) {
   Remove-Item -LiteralPath $ManifestPath -Force
 }
 
-Write-Host "PostInX Native Host unregistered."
+Write-Host "SayOnX Native Host unregistered."

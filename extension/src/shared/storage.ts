@@ -1,11 +1,10 @@
 import { DEFAULT_SETTINGS, type Settings } from './types';
 
-const STORAGE_KEY = 'postinx_settings_v1';
-const LEGACY_STORAGE_KEY = 'x_translate_settings_v1';
+const STORAGE_KEY = 'sayonx_settings_v1';
 
 export async function loadSettings(): Promise<Settings> {
-  const result = await chrome.storage.local.get([STORAGE_KEY, LEGACY_STORAGE_KEY]);
-  const raw = result[STORAGE_KEY] ?? result[LEGACY_STORAGE_KEY];
+  const result = await chrome.storage.local.get([STORAGE_KEY]);
+  const raw = result[STORAGE_KEY];
   if (!raw || typeof raw !== 'object') {
     return { ...DEFAULT_SETTINGS };
   }

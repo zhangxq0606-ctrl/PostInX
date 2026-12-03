@@ -1,8 +1,8 @@
 const RELEASE = {
-  version: 'v0.1.1',
-  repo: 'zhangxq0606-ctrl/PostInX',
-  winFile: 'postinx-win-x64.zip',
-  macFile: 'postinx-macos-arm64.zip',
+  version: 'v0.2.0',
+  repo: 'zhangxq0606-ctrl/SayOnX',
+  winFile: 'sayonx-win-x64.zip',
+  macFile: 'sayonx-macos-arm64.zip',
 };
 
 const PRESETS = {
@@ -303,7 +303,7 @@ document.querySelectorAll('.surface-glow').forEach((el) => {
       step3: '以后出新版再跑同一行命令，扩展页点一次 ↻ 即可。',
       tip: '支持 Chrome / Edge · 自动复用本机 CLI 额度。',
       cmdLabel: 'Windows：',
-      cmd: 'irm https://postinx.captainxq.me/install.ps1 | iex',
+      cmd: 'irm https://sayonx.captainxq.me/install.ps1 | iex',
       btnText: '复制 Win 一键命令',
       githubUrl: winGithub,
     },
@@ -312,7 +312,7 @@ document.querySelectorAll('.surface-glow').forEach((el) => {
       step3: '以后出新版再跑同一行命令，扩展页点一次 ↻ 即可。',
       tip: 'Apple Silicon (M 系列) 原生构建 · 支持 Chrome / Edge。',
       cmdLabel: 'macOS：',
-      cmd: 'curl -fsSL https://postinx.captainxq.me/install.sh | bash',
+      cmd: 'curl -fsSL https://sayonx.captainxq.me/install.sh | bash',
       btnText: '复制 Mac 一键命令',
       githubUrl: macGithub,
     },

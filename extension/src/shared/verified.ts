@@ -5,7 +5,7 @@ import type { CliStatus, NativeProvider } from './types';
  * ACP, OpenCode with a config-file provider) have no cheap non-interactive readiness
  * probe, so a successful real request is the strongest signal we can get.
  */
-const VERIFIED_KEY = 'postinx_verified_clis_v1';
+const VERIFIED_KEY = 'sayonx_verified_clis_v1';
 export const VERIFIED_CLIS_STORAGE_KEY = VERIFIED_KEY;
 
 export async function loadVerifiedClis(): Promise<Partial<Record<NativeProvider, boolean>>> {

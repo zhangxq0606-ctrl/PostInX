@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-HOST_NAME="com.postinx.host"
+HOST_NAME="com.sayonx.host"
 EXTENSION_ORIGIN="chrome-extension://icphdjpgoejfabfckjnlcphgopogfpgo/"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_HOST_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 
 CANDIDATES=(
-  "$SCRIPT_DIR/postinx-host"
-  "$REPO_HOST_DIR/postinx-host"
-  "$REPO_HOST_DIR/target/release/postinx-host"
-  "$REPO_HOST_DIR/target/debug/postinx-host"
+  "$SCRIPT_DIR/sayonx-host"
+  "$REPO_HOST_DIR/sayonx-host"
+  "$REPO_HOST_DIR/target/release/sayonx-host"
+  "$REPO_HOST_DIR/target/debug/sayonx-host"
 )
 
 EXE_PATH=""
@@ -23,7 +23,7 @@ for c in "${CANDIDATES[@]}"; do
 done
 
 if [[ -z "$EXE_PATH" ]]; then
-  echo "Error: postinx-host binary not found. Run 'cargo build --release' in native-host/ first." >&2
+  echo "Error: sayonx-host binary not found. Run 'cargo build --release' in native-host/ first." >&2
   exit 1
 fi
 
@@ -33,7 +33,7 @@ xattr -dr com.apple.quarantine "$EXE_PATH" 2>/dev/null || true
 MANIFEST_JSON=$(cat <<EOF
 {
   "name": "$HOST_NAME",
-  "description": "PostInX local CLI Native Messaging host",
+  "description": "SayOnX local CLI Native Messaging host",
   "path": "$EXE_PATH",
   "type": "stdio",
   "allowed_origins": [
@@ -53,7 +53,7 @@ for dir in "${TARGETS[@]}"; do
   printf '%s\n' "$MANIFEST_JSON" > "$dir/$HOST_NAME.json"
 done
 
-echo "PostInX Native Host registered successfully on macOS."
+echo "SayOnX Native Host registered successfully on macOS."
 echo "  Exe     : $EXE_PATH"
 echo "  Origin  : $EXTENSION_ORIGIN"
 for dir in "${TARGETS[@]}"; do

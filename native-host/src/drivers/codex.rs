@@ -35,8 +35,8 @@ impl CodexSession {
             "initialize",
             json!({
                 "clientInfo": {
-                    "name": "postinx-host",
-                    "title": "PostInX Host",
+                    "name": "sayonx-host",
+                    "title": "SayOnX Host",
                     "version": env!("CARGO_PKG_VERSION")
                 },
                 "capabilities": {

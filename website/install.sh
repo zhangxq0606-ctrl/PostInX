@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-VERSION="${POSTINX_VERSION:-v0.1.1}"
-REPO="zhangxq0606-ctrl/PostInX"
-ASSET="postinx-macos-arm64.zip"
-INSTALL_DIR="${POSTINX_INSTALL_DIR:-$HOME/.postinx}"
+VERSION="${SAYONX_VERSION:-v0.2.0}"
+REPO="zhangxq0606-ctrl/SayOnX"
+ASSET="sayonx-macos-arm64.zip"
+INSTALL_DIR="${SAYONX_INSTALL_DIR:-$HOME/.sayonx}"
 
 for cmd in curl unzip; do
   if ! command -v "$cmd" >/dev/null 2>&1; then
-    echo "Error: '$cmd' is required to install PostInX." >&2
+    echo "Error: '$cmd' is required to install SayOnX." >&2
     exit 1
   fi
 done
@@ -21,17 +21,17 @@ TMP_DIR="$(mktemp -d)"
 trap 'rm -rf "$TMP_DIR"' EXIT
 
 ZIP_PATH="$TMP_DIR/$ASSET"
-if [[ -n "${POSTINX_INSTALL_ZIP:-}" && -f "$POSTINX_INSTALL_ZIP" ]]; then
-  cp "$POSTINX_INSTALL_ZIP" "$ZIP_PATH"
+if [[ -n "${SAYONX_INSTALL_ZIP:-}" && -f "$SAYONX_INSTALL_ZIP" ]]; then
+  cp "$SAYONX_INSTALL_ZIP" "$ZIP_PATH"
 else
   URLS=(
-    "https://postinx.captainxq.me/dl/${VERSION}/${ASSET}"
+    "https://sayonx.captainxq.me/dl/${VERSION}/${ASSET}"
     "https://ghfast.top/https://github.com/${REPO}/releases/download/${VERSION}/${ASSET}"
     "https://github.com/${REPO}/releases/download/${VERSION}/${ASSET}"
   )
   DOWNLOADED=0
   for url in "${URLS[@]}"; do
-    echo "Downloading PostInX ${VERSION} from ${url} ..."
+    echo "Downloading SayOnX ${VERSION} from ${url} ..."
     if curl -fsSL --connect-timeout 15 --max-time 180 "$url" -o "$ZIP_PATH" && unzip -tqq "$ZIP_PATH" >/dev/null 2>&1; then
       DOWNLOADED=1
       break
@@ -70,9 +70,9 @@ xattr -cr "$INSTALL_DIR" 2>/dev/null || true
 bash "$INSTALL_DIR/native-host/install-mac.sh"
 
 echo ""
-echo "PostInX ${VERSION} ready at: $INSTALL_DIR"
+echo "SayOnX ${VERSION} ready at: $INSTALL_DIR"
 
-if [[ "${POSTINX_SKIP_GUI:-0}" != "1" ]]; then
+if [[ "${SAYONX_SKIP_GUI:-0}" != "1" ]]; then
   if command -v pbcopy >/dev/null 2>&1; then
     printf '%s' 'chrome://extensions' | pbcopy || true
   fi
@@ -82,7 +82,7 @@ if [[ "${POSTINX_SKIP_GUI:-0}" != "1" ]]; then
 fi
 
 if [[ "$IS_UPGRADE" -eq 1 ]]; then
-  echo "Updated in place. Open chrome://extensions (already copied) and click reload (↻) on PostInX."
+  echo "Updated in place. Open chrome://extensions (already copied) and click reload (↻) on SayOnX."
 else
   echo "Next (first time only):"
   echo "  1. Paste chrome://extensions in Chrome/Edge (already copied to clipboard) and enable Developer mode."

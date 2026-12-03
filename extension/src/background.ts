@@ -15,7 +15,7 @@ function providerDisplayName(provider: string): string {
 }
 
 chrome.runtime.onConnect.addListener((port) => {
-  if (port.name !== 'postinx-stream') {
+  if (port.name !== 'sayonx-stream') {
     return;
   }
 

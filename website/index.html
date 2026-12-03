@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PostInX — 在 X 用中文写推，一键成地道英文</title>
-  <meta name="description" content="PostInX 是一款开源 Chrome / Edge 扩展：留在 X 发帖框内将中文草稿流式转为地道英文，随时无损还原中文。支持复用本机 AI CLI 额度或直连 API Key。" />
+  <title>SayOnX — 在 X 用中文写推，一键成地道英文</title>
+  <meta name="description" content="SayOnX 是一款开源 Chrome / Edge 扩展：留在 X 发帖框内将中文草稿流式转为地道英文，随时无损还原中文。支持复用本机 AI CLI 额度或直连 API Key。" />
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -14,16 +14,16 @@
 <body>
   <header class="topbar" id="topbar">
     <div class="container topbar-inner">
-      <a class="brand" href="#top" aria-label="PostInX 首页">
+      <a class="brand" href="#top" aria-label="SayOnX 首页">
         <img src="./icon.svg" width="26" height="26" alt="" aria-hidden="true" />
-        <span class="brand-name">PostInX</span>
+        <span class="brand-name">SayOnX</span>
       </a>
       <nav class="nav" aria-label="主导航">
         <a href="#playground">试玩</a>
         <a href="#compare">对比</a>
         <a href="#engines">双引擎</a>
         <a href="#install">上手</a>
-        <a class="nav-cta" href="https://github.com/zhangxq0606-ctrl/PostInX" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a class="nav-cta" href="https://github.com/zhangxq0606-ctrl/SayOnX" target="_blank" rel="noopener noreferrer">GitHub</a>
       </nav>
     </div>
   </header>
@@ -37,7 +37,7 @@
           <p class="hero-subtitle">留在 X 框内原地转英文、无损还原，支持 Chrome 与 Edge。</p>
         </div>
 
-        <div class="stage-shell" aria-label="PostInX 交互演示台">
+        <div class="stage-shell" aria-label="SayOnX 交互演示台">
           <div class="stage-bar">
             <div class="preset-tabs" role="tablist" aria-label="选择演示草稿">
               <button type="button" class="preset-btn is-active" data-preset="launch" role="tab" aria-selected="true">发帖草稿</button>
@@ -102,7 +102,7 @@
 
         <div class="hero-actions">
           <a class="btn-download" href="#install">
-            <span>立即安装 v0.1.1</span>
+            <span>立即安装 v0.2.0</span>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <line x1="12" x2="12" y1="5" y2="19"/><polyline points="19 12 12 19 5 12"/>
             </svg>
@@ -122,7 +122,7 @@
         </div>
 
         <figure class="real-proof surface-glow">
-          <img src="./assets/demo.png" width="960" height="496" loading="lazy" alt="PostInX 在真实 x.com 发帖框内点击译按钮将中文转换为地道英文并显示还原中文与重写按钮的实机截图" />
+          <img src="./assets/demo.png" width="960" height="496" loading="lazy" alt="SayOnX 在真实 x.com 发帖框内点击译按钮将中文转换为地道英文并显示还原中文与重写按钮的实机截图" />
           <figcaption class="real-proof-caption">x.com 实机运行对比：不跳转页面，直接在发帖框内转换与无损还原。</figcaption>
         </figure>
       </div>
@@ -254,7 +254,7 @@
         <div class="release-dock surface-glow">
           <div class="release-dock-main">
             <div class="release-dock-info">
-              <div class="release-title">PostInX v0.1.1</div>
+              <div class="release-title">SayOnX v0.2.0</div>
               <p class="release-sub" id="dockPlatformTip">支持 Chrome / Edge · 自动复用本机 CLI 额度。</p>
             </div>
             <div class="release-dock-actions">
@@ -263,15 +263,15 @@
           </div>
           <div class="release-quick-cli">
             <span class="quick-cli-label" id="quickCmdLabel">Windows：</span>
-            <code class="quick-cmd-code" id="quickCmdText">irm https://postinx.captainxq.me/install.ps1 | iex</code>
+            <code class="quick-cmd-code" id="quickCmdText">irm https://sayonx.captainxq.me/install.ps1 | iex</code>
           </div>
           <div class="release-fallback">
             <span>手动包：</span>
-            <a id="dockPrimaryDl" href="/dl/v0.1.1/postinx-win-x64.zip" download="postinx-win-x64.zip">Windows zip</a>
-            <a id="dockAltDl" href="/dl/v0.1.1/postinx-macos-arm64.zip" download="postinx-macos-arm64.zip">macOS M zip</a>
-            <a id="dockMirrorLink" href="https://ghfast.top/https://github.com/zhangxq0606-ctrl/PostInX/releases/download/v0.1.1/postinx-win-x64.zip" target="_blank" rel="noopener noreferrer">国内镜像</a>
-            <a id="dockGithubLink" href="https://github.com/zhangxq0606-ctrl/PostInX/releases/download/v0.1.1/postinx-win-x64.zip" target="_blank" rel="noopener noreferrer">GitHub 原链</a>
-            <a id="dockShaLink" href="/dl/v0.1.1/SHA256SUMS.txt" target="_blank" rel="noopener noreferrer">SHA256</a>
+            <a id="dockPrimaryDl" href="/dl/v0.2.0/sayonx-win-x64.zip" download="sayonx-win-x64.zip">Windows zip</a>
+            <a id="dockAltDl" href="/dl/v0.2.0/sayonx-macos-arm64.zip" download="sayonx-macos-arm64.zip">macOS M zip</a>
+            <a id="dockMirrorLink" href="https://ghfast.top/https://github.com/zhangxq0606-ctrl/SayOnX/releases/download/v0.2.0/sayonx-win-x64.zip" target="_blank" rel="noopener noreferrer">国内镜像</a>
+            <a id="dockGithubLink" href="https://github.com/zhangxq0606-ctrl/SayOnX/releases/download/v0.2.0/sayonx-win-x64.zip" target="_blank" rel="noopener noreferrer">GitHub 原链</a>
+            <a id="dockShaLink" href="/dl/v0.2.0/SHA256SUMS.txt" target="_blank" rel="noopener noreferrer">SHA256</a>
           </div>
         </div>
       </div>
@@ -282,17 +282,17 @@
     <div class="container footer-inner">
       <div class="footer-brand">
         <img src="./icon.svg" width="20" height="20" alt="" aria-hidden="true" />
-        <span>PostInX · MIT Open Source</span>
+        <span>SayOnX · MIT Open Source</span>
       </div>
       <div class="footer-links">
-        <a href="https://github.com/zhangxq0606-ctrl/PostInX" target="_blank" rel="noopener noreferrer">GitHub</a>
-        <a href="https://github.com/zhangxq0606-ctrl/PostInX/releases" target="_blank" rel="noopener noreferrer">Releases</a>
-        <a href="https://github.com/zhangxq0606-ctrl/PostInX/blob/main/docs/OPERATIONS.md" target="_blank" rel="noopener noreferrer">排障指南</a>
-        <a href="https://github.com/zhangxq0606-ctrl/PostInX/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT 协议</a>
+        <a href="https://github.com/zhangxq0606-ctrl/SayOnX" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://github.com/zhangxq0606-ctrl/SayOnX/releases" target="_blank" rel="noopener noreferrer">Releases</a>
+        <a href="https://github.com/zhangxq0606-ctrl/SayOnX/blob/main/docs/OPERATIONS.md" target="_blank" rel="noopener noreferrer">排障指南</a>
+        <a href="https://github.com/zhangxq0606-ctrl/SayOnX/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT 协议</a>
       </div>
     </div>
   </footer>
 
-  <script src="./app.js?h=43f788d0" defer></script>
+  <script src="./app.js?h=d60469a6" defer></script>
 </body>
 </html>

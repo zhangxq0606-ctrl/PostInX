@@ -82,7 +82,7 @@ async function syncAll(ver) {
   const installSh = await readText('website/install.sh');
   await writeText(
     'website/install.sh',
-    installSh.replace(/(POSTINX_VERSION:-)v?\d+\.\d+\.\d+/g, `$1v${ver}`),
+    installSh.replace(/(SAYONX_VERSION:-)v?\d+\.\d+\.\d+/g, `$1v${ver}`),
   );
 
   const installPs1 = await readText('website/install.ps1');
@@ -91,7 +91,7 @@ async function syncAll(ver) {
     installPs1.replace(/(else\s*\{\s*')v?\d+\.\d+\.\d+(')/, `$1v${ver}$2`),
   );
 
-  console.log(`Synced PostInX version to ${ver}`);
+  console.log(`Synced SayOnX version to ${ver}`);
 }
 
 async function checkAll(expectedTag) {
@@ -134,7 +134,7 @@ async function checkAll(expectedTag) {
   const readmeMatch = readme.match(/v(\d+\.\d+\.\d+)/);
   checks.push(['README.md', readmeMatch?.[1] === base, readmeMatch?.[1]]);
 
-  const shMatch = installSh.match(/POSTINX_VERSION:-v(\d+\.\d+\.\d+)/);
+  const shMatch = installSh.match(/SAYONX_VERSION:-v(\d+\.\d+\.\d+)/);
   checks.push(['website/install.sh', shMatch?.[1] === base, shMatch?.[1]]);
 
   const ps1Match = installPs1.match(/else\s*\{\s*'v(\d+\.\d+\.\d+)'/);

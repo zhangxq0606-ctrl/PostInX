@@ -90,7 +90,7 @@ pub fn find_cli_binary(kind: CliKind) -> Option<PathBuf> {
 }
 
 pub fn sandbox_work_dir() -> PathBuf {
-    let dir = std::env::temp_dir().join("postinx-cli-sandbox");
+    let dir = std::env::temp_dir().join("sayonx-cli-sandbox");
     let _ = std::fs::create_dir_all(&dir);
     dir
 }
