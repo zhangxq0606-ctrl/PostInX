@@ -1,5 +1,7 @@
 # PostInX 运行、安装与排障指南
 
+> **双端日常协作约定（Windows + macOS）**：以 `main` 为唯一协作主干（不建 `win`/`mac` 长期分支），切换电脑前先执行 `git pull --ff-only origin main`；安装前端依赖优先用 `npm ci` 以保留 `package-lock.json` 中 `win32-x64` 与 `darwin-arm64` 双端可选包。
+
 ## 1. 构建产物
 
 ### 浏览器扩展（`extension/`）
@@ -63,7 +65,7 @@ bash scripts/package-mac.sh
 bash native-host/scripts/install-mac.sh
 ```
 
-脚本会自动赋予可执行权限，并写入 `~/Library/Application Support/Google/Chrome/NativeMessagingHosts/com.postinx.host.json` 与 Edge 同级目录；卸载运行 `bash native-host/scripts/uninstall-mac.sh`。
+脚本会自动赋予可执行权限并尝试解除 Gatekeeper 隔离属性（`xattr -dr com.apple.quarantine`），随后写入 `~/Library/Application Support/Google/Chrome/NativeMessagingHosts/com.postinx.host.json` 与 Edge 同级目录；卸载运行 `bash native-host/scripts/uninstall-mac.sh`。
 
 ---
 

@@ -28,6 +28,7 @@ if [[ -z "$EXE_PATH" ]]; then
 fi
 
 chmod +x "$EXE_PATH"
+xattr -dr com.apple.quarantine "$EXE_PATH" 2>/dev/null || true
 
 MANIFEST_JSON=$(cat <<EOF
 {
