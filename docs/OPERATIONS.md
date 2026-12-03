@@ -24,23 +24,46 @@ cargo build --release
 
 生成单个可执行文件 `native-host/target/release/postinx-host.exe`（保持默认 `SUBSYSTEM:CONSOLE`，由 Chrome 115+ 无黑窗隐藏拉起）。
 
-### 一键打包发布包（Windows）
+### 一键打包发布包
+
+- **Windows**：
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File D:\project\X-translate\scripts\package-win.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\package-win.ps1
 ```
 
-会串联执行扩展类型检查/单测/构建、Rust 单测/Release 编译，并输出可直接分发的 `dist/postinx-win-x64.zip`（含 `extension/`、`native-host/` 与一键注册脚本）。
+会串联执行扩展类型检查/单测/构建、Rust 单测/Release 编译，并输出 `dist/postinx-win-x64.zip`（含 `extension/`、`native-host/` 与一键注册脚本）。
+
+- **macOS (Apple Silicon / Intel，待 Mac 真机实测)**：
+
+```bash
+bash scripts/package-mac.sh
+```
+
+会在对应架构 Mac 上输出 `dist/postinx-macos-arm64.zip`。
 
 ---
 
-## 2. 安装扩展与注册本机 CLI 宿主（Windows）
+## 2. 安装扩展与注册本机 CLI 宿主
 
-1. **加载扩展**：打开 Chrome（`chrome://extensions`）或 Edge（`edge://extensions`），开启右上角「开发者模式」，点击「加载已解压的扩展程序」，选择 `D:\project\X-translate\extension\dist`。
-2. **注册 Native Host**（无需管理员权限）：双击运行 [install-win.bat](file:///D:/project/X-translate/native-host/scripts/install-win.bat)（或执行 `powershell -NoProfile -ExecutionPolicy Bypass -File native-host\scripts\install-win.ps1`）。
+### Windows
+
+1. **加载扩展**：打开 Chrome（`chrome://extensions`）或 Edge（`edge://extensions`），开启右上角「开发者模式」，点击「加载已解压的扩展程序」，选择 `extension/dist`（或发行包内的 `extension/`）。
+2. **注册 Native Host**（无需管理员权限）：双击运行 [install-win.bat](../native-host/scripts/install-win.bat)（或执行 `powershell -NoProfile -ExecutionPolicy Bypass -File native-host\scripts\install-win.ps1`）。
    - 该脚本会在 `%LOCALAPPDATA%\postinx\com.postinx.host.json` 生成无 BOM UTF-8 清单；
    - 并向 `HKCU\Software\Google\Chrome\NativeMessagingHosts\com.postinx.host` 与 `HKCU\Software\Microsoft\Edge\NativeMessagingHosts\com.postinx.host` 写入清单绝对路径。
 3. **卸载注销**：运行 `powershell -NoProfile -ExecutionPolicy Bypass -File native-host\scripts\uninstall-win.ps1` 清理两项 `HKCU` 注册表项与生成清单。
+
+### macOS
+
+1. **加载扩展**：打开 Mac 版 Chrome 或 Edge 扩展管理页，开启「开发者模式」，加载 `extension/dist`（或发行包内的 `extension/`）。
+2. **注册 Native Host**：
+
+```bash
+bash native-host/scripts/install-mac.sh
+```
+
+脚本会自动赋予可执行权限，并写入 `~/Library/Application Support/Google/Chrome/NativeMessagingHosts/com.postinx.host.json` 与 Edge 同级目录；卸载运行 `bash native-host/scripts/uninstall-mac.sh`。
 
 ---
 

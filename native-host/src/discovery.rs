@@ -155,6 +155,63 @@ pub fn detect_system_proxy() -> Option<String> {
         }
     }
 
+    #[cfg(target_os = "macos")]
+    if let Some(proxy) = detect_macos_scutil_proxy() {
+        return Some(proxy);
+    }
+
+    None
+}
+
+#[cfg(target_os = "macos")]
+fn scutil_val<'a>(text: &'a str, key: &str) -> Option<&'a str> {
+    for line in text.lines() {
+        let trimmed = line.trim();
+        if let Some(rest) = trimmed.strip_prefix(key) {
+            let after_colon = rest.trim_start().strip_prefix(':')?;
+            let val = after_colon.trim();
+            if !val.is_empty() {
+                return Some(val);
+            }
+        }
+    }
+    None
+}
+
+#[cfg(target_os = "macos")]
+fn detect_macos_scutil_proxy() -> Option<String> {
+    let out = std::process::Command::new("scutil")
+        .arg("--proxy")
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .output()
+        .ok()?;
+    let text = String::from_utf8_lossy(&out.stdout);
+    if scutil_val(&text, "HTTPSEnable") == Some("1") {
+        if let (Some(h), Some(p)) = (
+            scutil_val(&text, "HTTPSProxy"),
+            scutil_val(&text, "HTTPSPort"),
+        ) {
+            return Some(format!("http://{h}:{p}"));
+        }
+    }
+    if scutil_val(&text, "HTTPEnable") == Some("1") {
+        if let (Some(h), Some(p)) = (
+            scutil_val(&text, "HTTPProxy"),
+            scutil_val(&text, "HTTPPort"),
+        ) {
+            return Some(format!("http://{h}:{p}"));
+        }
+    }
+    if scutil_val(&text, "SOCKSEnable") == Some("1") {
+        if let (Some(h), Some(p)) = (
+            scutil_val(&text, "SOCKSProxy"),
+            scutil_val(&text, "SOCKSPort"),
+        ) {
+            return Some(format!("socks5://{h}:{p}"));
+        }
+    }
     None
 }
 
@@ -202,6 +259,15 @@ pub async fn kill_process_tree(child: &mut Child) {
             .stdout(Stdio::null())
             .stderr(Stdio::null());
         let _ = tokio::time::timeout(Duration::from_millis(900), tk.status()).await;
+    }
+    #[cfg(unix)]
+    if let Some(pid) = child.id() {
+        let mut pk = Command::new("pkill");
+        pk.args(["-KILL", "-P", &pid.to_string()])
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null());
+        let _ = tokio::time::timeout(Duration::from_millis(700), pk.status()).await;
     }
     let _ = child.start_kill();
     let _ = tokio::time::timeout(Duration::from_millis(400), child.wait()).await;
