@@ -69,6 +69,18 @@ async function syncAll(ver) {
   const readme = await readText('README.md');
   await writeText('README.md', readme.replace(/v\d+\.\d+\.\d+/g, `v${ver}`));
 
+  const installSh = await readText('website/install.sh');
+  await writeText(
+    'website/install.sh',
+    installSh.replace(/(POSTINX_VERSION:-)v?\d+\.\d+\.\d+/g, `$1v${ver}`),
+  );
+
+  const installPs1 = await readText('website/install.ps1');
+  await writeText(
+    'website/install.ps1',
+    installPs1.replace(/(else\s*\{\s*')v?\d+\.\d+\.\d+(')/, `$1v${ver}$2`),
+  );
+
   console.log(`Synced PostInX version to ${ver}`);
 }
 
@@ -80,6 +92,8 @@ async function checkAll(expectedTag) {
   const webHtml = await readText('website/index.html');
   const webJs = await readText('website/app.js');
   const readme = await readText('README.md');
+  const installSh = await readText('website/install.sh');
+  const installPs1 = await readText('website/install.ps1');
 
   const base = pkg.version;
   assertSemver(base, 'extension/package.json version');
@@ -103,6 +117,12 @@ async function checkAll(expectedTag) {
 
   const readmeMatch = readme.match(/v(\d+\.\d+\.\d+)/);
   checks.push(['README.md', readmeMatch?.[1] === base, readmeMatch?.[1]]);
+
+  const shMatch = installSh.match(/POSTINX_VERSION:-v(\d+\.\d+\.\d+)/);
+  checks.push(['website/install.sh', shMatch?.[1] === base, shMatch?.[1]]);
+
+  const ps1Match = installPs1.match(/else\s*\{\s*'v(\d+\.\d+\.\d+)'/);
+  checks.push(['website/install.ps1', ps1Match?.[1] === base, ps1Match?.[1]]);
 
   if (expectedTag) {
     const cleanTag = expectedTag.replace(/^v/, '');

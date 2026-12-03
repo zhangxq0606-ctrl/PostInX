@@ -274,18 +274,18 @@
         <div class="steps-canvas">
           <div class="step-col">
             <span class="step-index">01</span>
-            <h3>解压到固定目录</h3>
-            <p id="installStep1">下载 Windows 安装包并解压到固定本地文件夹（避免放在下载目录被误删或挪动）。</p>
+            <h3>一键装入固定目录</h3>
+            <p id="installStep1">复制下方 Windows 一键命令跑完，自动装入固定本地目录并静默注册宿主（也支持手动解压 zip）。</p>
           </div>
           <div class="step-col">
             <span class="step-index">02</span>
-            <h3>加载浏览器扩展</h3>
-            <p>Chrome / Edge 扩展页打开开发者模式，加载解压目录内的 extension 文件夹。</p>
+            <h3>拖入浏览器扩展页</h3>
+            <p>打开 Chrome / Edge 扩展页与开发者模式，把弹出的 extension 文件夹拖进去（后续升级只需点 ↻）。</p>
           </div>
           <div class="step-col">
             <span class="step-index">03</span>
-            <h3>选择驱动并启用</h3>
-            <p id="installStep3">用本机 CLI 就双击 install-win.bat 注册；用 API Key 直接在弹窗填入保存即可。</p>
+            <h3>选择驱动并开写</h3>
+            <p id="installStep3">点右上角扩展图标即可直接选用 Codex / Antigravity / OpenCode，也支持改填 API Key。</p>
           </div>
         </div>
 
@@ -293,13 +293,17 @@
           <div class="release-dock-main">
             <div class="release-dock-info">
               <div class="release-title">PostInX v0.1.1 · Windows &amp; macOS (ARM64)</div>
-              <p class="release-sub" id="dockPlatformTip">含扩展与本机宿主，无需编译环境；若 Windows 弹安全拦截，点「更多信息 → 仍要运行」。</p>
+              <p class="release-sub" id="dockPlatformTip">含扩展与本机宿主，无需编译环境；用 CLI 直接复制下方一行命令自动安装与升级。</p>
             </div>
             <div class="release-dock-actions">
-              <a class="btn-download" id="dockPrimaryDl" href="/dl/v0.1.1/postinx-win-x64.zip" download="postinx-win-x64.zip">下载 Windows 版</a>
-              <a class="btn-secondary" id="dockAltDl" href="/dl/v0.1.1/postinx-macos-arm64.zip" download="postinx-macos-arm64.zip">下载 macOS M 版</a>
-              <button type="button" class="btn-secondary copy-cmd-btn" id="copyCmdBtn">复制注册命令</button>
+              <button type="button" class="btn-download copy-cmd-btn" id="copyCmdBtn">复制一键命令</button>
+              <a class="btn-secondary" id="dockPrimaryDl" href="/dl/v0.1.1/postinx-win-x64.zip" download="postinx-win-x64.zip">下载 Windows zip</a>
+              <a class="btn-secondary" id="dockAltDl" href="/dl/v0.1.1/postinx-macos-arm64.zip" download="postinx-macos-arm64.zip">下载 macOS M zip</a>
             </div>
+          </div>
+          <div class="release-quick-cli">
+            <span class="quick-cli-label" id="quickCmdLabel">Windows 一键装 / 升级：</span>
+            <code class="quick-cmd-code" id="quickCmdText">irm https://postinx.captainxq.me/install.ps1 | iex</code>
           </div>
           <div class="release-fallback">
             <span>若主线下载较慢：</span>

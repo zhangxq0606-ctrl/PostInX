@@ -350,19 +350,21 @@ document.querySelectorAll('.surface-glow').forEach((el) => {
 
   const OS_COPY = {
     win: {
-      step1: '下载 Windows 安装包并解压到固定本地文件夹（避免放在下载目录被误删或挪动）。',
-      step3: '用本机 CLI 就双击 install-win.bat 注册；用 API Key 直接在弹窗填入保存即可。',
-      tip: '含扩展与本机宿主，无需编译环境；若 Windows 弹安全拦截，点「更多信息 → 仍要运行」。',
-      cmd: 'powershell -NoProfile -ExecutionPolicy Bypass -File native-host\\install-win.ps1',
-      btnText: '复制 Win 注册命令',
+      step1: '在 PowerShell 运行下方一行命令，自动下载并装入 %LOCALAPPDATA%\\PostInX、静默注册宿主（也可手动下载 zip）。',
+      step3: '安装结束会自动复制扩展页地址并打开目录；以后出新版再跑同一行命令即可就地升级。',
+      tip: '无需编译环境；CLI 一键装好后自动复用本机 Codex / Antigravity / OpenCode。',
+      cmdLabel: 'Windows 一键装 / 升级：',
+      cmd: 'irm https://postinx.captainxq.me/install.ps1 | iex',
+      btnText: '复制 Win 一键命令',
       githubUrl: winGithub,
     },
     mac: {
-      step1: '下载 macOS ARM64 安装包，解压到固定目录（Apple Silicon 原生构建）。',
-      step3: '用本机 CLI 就跑一次 bash native-host/install-mac.sh 注册；用 API Key 直接在弹窗填入即可。',
-      tip: 'install-mac.sh 会自动解除 Gatekeeper 隔离属性，并写入 Chrome / Edge 原生宿主目录。',
-      cmd: 'bash native-host/install-mac.sh',
-      btnText: '复制 Mac 注册命令',
+      step1: '在终端运行下方一行命令，自动下载 ARM64 版到 ~/.postinx、解除隔离并注册宿主（也可手动下载 zip）。',
+      step3: '首次安装会弹出 extension 文件夹让你拖进扩展页；以后出新版再跑同一行命令即可就地升级。',
+      tip: 'Apple Silicon (M 系列) 原生构建，一键脚本自动解除 Gatekeeper 隔离属性。',
+      cmdLabel: 'macOS 一键装 / 升级：',
+      cmd: 'curl -fsSL https://postinx.captainxq.me/install.sh | bash',
+      btnText: '复制 Mac 一键命令',
       githubUrl: macGithub,
     },
   };
@@ -388,6 +390,8 @@ document.querySelectorAll('.surface-glow').forEach((el) => {
   const installStep3 = document.getElementById('installStep3');
   const dockPlatformTip = document.getElementById('dockPlatformTip');
   const copyCmdBtn = document.getElementById('copyCmdBtn');
+  const quickCmdLabel = document.getElementById('quickCmdLabel');
+  const quickCmdText = document.getElementById('quickCmdText');
 
   function syncHeroByDetectedOs(os) {
     if (os === 'mac') {
@@ -420,21 +424,23 @@ document.querySelectorAll('.surface-glow').forEach((el) => {
     installStep3.textContent = cfg.step3;
     dockPlatformTip.textContent = cfg.tip;
     copyCmdBtn.textContent = cfg.btnText;
+    quickCmdLabel.textContent = cfg.cmdLabel;
+    quickCmdText.textContent = cfg.cmd;
 
     if (os === 'mac') {
       dockPrimaryDl.href = macProxy;
       dockPrimaryDl.setAttribute('download', RELEASE.macFile);
-      dockPrimaryDl.textContent = '下载 macOS M 版';
+      dockPrimaryDl.textContent = '下载 macOS M zip';
       dockAltDl.href = winProxy;
       dockAltDl.setAttribute('download', RELEASE.winFile);
-      dockAltDl.textContent = '下载 Windows 版';
+      dockAltDl.textContent = '下载 Windows zip';
     } else {
       dockPrimaryDl.href = winProxy;
       dockPrimaryDl.setAttribute('download', RELEASE.winFile);
-      dockPrimaryDl.textContent = '下载 Windows 版';
+      dockPrimaryDl.textContent = '下载 Windows zip';
       dockAltDl.href = macProxy;
       dockAltDl.setAttribute('download', RELEASE.macFile);
-      dockAltDl.textContent = '下载 macOS M 版';
+      dockAltDl.textContent = '下载 macOS M zip';
     }
 
     dockMirrorLink.href = `${ghfastPrefix}${cfg.githubUrl}`;
@@ -450,12 +456,12 @@ document.querySelectorAll('.surface-glow').forEach((el) => {
     const cfg = OS_COPY[selectedOs];
     try {
       await navigator.clipboard.writeText(cfg.cmd);
-      copyCmdBtn.textContent = '已复制命令';
+      copyCmdBtn.textContent = '已复制一键命令';
       setTimeout(() => {
         copyCmdBtn.textContent = OS_COPY[selectedOs].btnText;
       }, 1800);
     } catch {
-      copyCmdBtn.textContent = selectedOs === 'mac' ? '请跑 install-mac.sh' : '请双击 install-win.bat';
+      copyCmdBtn.textContent = '请手动选中下方命令复制';
     }
   });
 

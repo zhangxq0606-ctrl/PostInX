@@ -1148,6 +1148,39 @@ textarea {
   flex-wrap: wrap;
 }
 
+.release-quick-cli {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.quick-cli-label {
+  flex-shrink: 0;
+  color: var(--text);
+  font-weight: 500;
+}
+
+.quick-cmd-code {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  white-space: nowrap;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #cfe4ff;
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  user-select: all;
+}
+
 .release-fallback {
   display: flex;
   align-items: center;
@@ -1295,6 +1328,11 @@ textarea {
 
   .release-dock {
     padding: 20px 18px;
+  }
+
+  .quick-cmd-code {
+    white-space: normal;
+    word-break: break-all;
   }
 }
 
