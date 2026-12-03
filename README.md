@@ -14,6 +14,10 @@
 
 ---
 
+<div align="center">
+  <img src="docs/assets/demo.png" alt="PostInX 实机转换前后效果" width="840" />
+</div>
+
 ## 快速开始（Windows / Chrome & Edge）
 
 无需安装任何开发环境，在 [在线交互演示页](https://postinx.captainxq.me/) 可先直接试玩交互手感；本地安装只需三步：
