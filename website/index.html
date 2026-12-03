@@ -20,9 +20,9 @@
       </a>
       <nav class="nav" aria-label="主导航">
         <a href="#playground">试玩</a>
-        <a href="#engines">驱动</a>
-        <a href="#guarantees">保障</a>
-        <a href="#install">安装</a>
+        <a href="#compare">对比</a>
+        <a href="#engines">双引擎</a>
+        <a href="#install">上手</a>
         <a class="nav-cta" href="https://github.com/zhangxq0606-ctrl/PostInX" target="_blank" rel="noopener noreferrer">GitHub</a>
       </nav>
     </div>
@@ -30,9 +30,13 @@
 
   <main id="top">
     <section class="hero" id="playground">
+      <div class="hero-grid-veil" aria-hidden="true"></div>
       <div class="container hero-inner">
         <div class="hero-copy">
-          <div class="eyebrow">Chrome / Edge 扩展 · MIT 开源 · v0.1.0</div>
+          <div class="eyebrow">
+            <span class="eyebrow-dot" aria-hidden="true"></span>
+            <span>Chrome / Edge 扩展 · MIT 开源 · v0.1.0</span>
+          </div>
           <h1>用中文写推，一键成地道英文</h1>
           <p class="hero-subtitle">留在熟悉的 X 输入框里直接转换与还原中文，可用本机 AI CLI 额度，也可填 Key 直连。</p>
         </div>
@@ -50,11 +54,11 @@
             </button>
           </div>
 
-          <div class="composer-card">
+          <div class="composer-card surface-glow" id="composerCard">
             <div class="reply-context" id="replyContext" hidden>
               <div class="reply-thread-line" aria-hidden="true"></div>
               <div class="reply-body">
-                <div class="reply-meta"><strong>@indie_maker</strong> · 回复对象原帖</div>
+                <div class="reply-meta"><strong>@indie_maker</strong> · 正在回复</div>
                 <p id="replySourceText"></p>
               </div>
             </div>
@@ -76,7 +80,7 @@
 
                     <button type="button" class="x-btn x-btn-ghost" id="restoreBtn" hidden>还原中文</button>
                     <button type="button" class="x-btn x-btn-ghost" id="rewriteBtn" hidden>重写</button>
-                    <span class="shortcut-tip" id="shortcutTip">Alt + T</span>
+                    <span class="kbd-chip" id="shortcutChip" title="在输入框内按 Alt + T 快速触发">Alt + T</span>
                   </div>
 
                   <div class="toolbar-right">
@@ -91,7 +95,10 @@
                   </div>
                 </div>
 
-                <div class="stage-status" id="stageStatus" role="status" aria-live="polite" hidden></div>
+                <div class="stage-insight" id="stageInsight" role="status" aria-live="polite" hidden>
+                  <span class="insight-dot" aria-hidden="true"></span>
+                  <span id="stageInsightText"></span>
+                </div>
               </div>
             </div>
           </div>
@@ -114,12 +121,49 @@
       </div>
     </section>
 
+    <section class="section" id="compare">
+      <div class="container">
+        <div class="section-split-head">
+          <div>
+            <p class="section-kicker">去翻译腔实测</p>
+            <h2>同一句话，怎么变地道的</h2>
+          </div>
+          <p class="section-aside">拖动下方标尺，看 PostInX 如何一步步裁掉客套废话、压进 280 字配额。</p>
+        </div>
+
+        <div class="compare-stage surface-glow" id="compareStage">
+          <div class="compare-head">
+            <div class="compare-meta">
+              <span class="compare-badge" id="compareBadge">步骤 2 / 3 · 标出冗余客套</span>
+              <span class="compare-count" id="compareCount">214 / 280</span>
+            </div>
+            <div class="scrub-track-wrap">
+              <div class="scrub-labels">
+                <button type="button" class="scrub-step" data-stage="0">普通机翻直译</button>
+                <button type="button" class="scrub-step is-active" data-stage="1">裁掉客套腔</button>
+                <button type="button" class="scrub-step" data-stage="2">PostInX 成稿</button>
+              </div>
+              <input class="scrub-range" id="compareSlider" type="range" min="0" max="2" step="1" value="1" aria-label="切换去翻译腔对比阶段" />
+            </div>
+          </div>
+
+          <p class="compare-tweet" id="compareTweet"></p>
+
+          <div class="compare-notes" id="compareNotes">
+            <span>高亮删掉 AI 讨好开场</span>
+            <span>原样锁定 #BuildInPublic</span>
+            <span>字数从 304 降至 148</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <section class="section" id="engines">
       <div class="container">
         <div class="centered-head">
           <p class="section-kicker">双通道驱动</p>
           <h2>零 API 费，也能开箱即用</h2>
-          <p class="section-lead">有本机 AI 工具直接复用现有额度；换电脑没环境时，填一个 API Key 照样出字，支持失败自动兜底切换。</p>
+          <p class="section-lead">有本机 AI 工具直接复用现有订阅额度；换电脑没环境时，填一个 API Key 照样顺手，支持失败自动兜底。</p>
 
           <div class="engine-switch" role="tablist" aria-label="切换驱动方式">
             <button type="button" class="engine-tab is-active" data-engine="cli" role="tab" aria-selected="true">本机 CLI 额度</button>
@@ -131,35 +175,45 @@
           <div class="flow-step">
             <span class="flow-num">01</span>
             <h3>留在 X 框写中文</h3>
-            <p id="flowDesc1">自动备份中文原稿；若在回复别人，顺带参考原帖语境。</p>
+            <p>自动备份中文原稿；回复别人时，同步参考被回复原帖语境。</p>
           </div>
-          <div class="flow-arrow" aria-hidden="true">→</div>
+          <div class="flow-connector" aria-hidden="true">
+            <span class="connector-line"></span>
+            <span class="connector-pulse"></span>
+          </div>
           <div class="flow-step">
             <span class="flow-num">02</span>
             <h3 id="flowTitle2">本机沙箱静默转写</h3>
-            <p id="flowDesc2">浏览器按需静默拉起，在空目录只读运行，绝不碰本地文件或黑窗闪烁。</p>
+            <p id="flowDesc2">浏览器按需静默拉起，在空目录只读运行，绝不碰本地文件或弹窗闪烁。</p>
           </div>
-          <div class="flow-arrow" aria-hidden="true">→</div>
+          <div class="flow-connector" aria-hidden="true">
+            <span class="connector-line"></span>
+            <span class="connector-pulse"></span>
+          </div>
           <div class="flow-step">
             <span class="flow-num">03</span>
             <h3>原地流式替换预览</h3>
-            <p id="flowDesc3">英文逐字写回输入框，满意再点发布，随时一键退回中文。</p>
+            <p>英文逐字写回输入框，满意再点发布，随时一键退回中文。</p>
           </div>
         </div>
 
-        <div class="support-strip" id="supportStrip">
-          <div class="support-col">
-            <strong>Codex</strong>
-            <span>复用本机已登录订阅额度</span>
-          </div>
-          <div class="support-col">
-            <strong>Antigravity</strong>
-            <span>纯文本隔离运行无工具权限</span>
-          </div>
-          <div class="support-col">
-            <strong>OpenCode</strong>
-            <span>自动识别可用模型与状态</span>
-          </div>
+        <div class="cli-dock" id="cliDock">
+          <button type="button" class="cli-chip is-selected" data-cli="codex">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span class="cli-chip-name">Codex</span>
+            <span class="cli-chip-note">复用订阅</span>
+          </button>
+          <button type="button" class="cli-chip" data-cli="agy">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span class="cli-chip-name">Antigravity</span>
+            <span class="cli-chip-note">无工具沙箱</span>
+          </button>
+          <button type="button" class="cli-chip" data-cli="opencode">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span class="cli-chip-name">OpenCode</span>
+            <span class="cli-chip-note">多模型切换</span>
+          </button>
+          <div class="cli-detail-bar" id="cliDetailBar">Codex：自动连接已登录账号，仅做纯文本转换，禁止读写代码仓库与执行命令。</div>
         </div>
       </div>
     </section>
@@ -196,7 +250,7 @@
       </div>
     </section>
 
-    <section class="section" id="install">
+    <section class="section section-install" id="install">
       <div class="container">
         <div class="section-head">
           <p class="section-kicker">Windows 上手</p>
@@ -221,9 +275,15 @@
           </div>
         </div>
 
-        <div class="closing-cta">
-          <a class="btn-download" href="https://github.com/zhangxq0606-ctrl/PostInX/releases/download/v0.1.0/postinx-win-x64.zip">下载 PostInX v0.1.0 (Win x64)</a>
-          <a class="btn-secondary" href="https://github.com/zhangxq0606-ctrl/PostInX/blob/main/docs/OPERATIONS.md" target="_blank" rel="noopener noreferrer">安装与排障指南</a>
+        <div class="release-dock surface-glow">
+          <div class="release-dock-info">
+            <div class="release-title">PostInX v0.1.0 · Windows x64</div>
+            <p class="release-sub">含扩展程序与 MIT 净室本机宿主，解压即可用，无需安装编译环境。</p>
+          </div>
+          <div class="release-dock-actions">
+            <a class="btn-download" href="https://github.com/zhangxq0606-ctrl/PostInX/releases/download/v0.1.0/postinx-win-x64.zip">下载安装包</a>
+            <button type="button" class="btn-secondary copy-cmd-btn" id="copyCmdBtn">复制注册命令</button>
+          </div>
         </div>
       </div>
     </section>
@@ -238,6 +298,7 @@
       <div class="footer-links">
         <a href="https://github.com/zhangxq0606-ctrl/PostInX" target="_blank" rel="noopener noreferrer">GitHub</a>
         <a href="https://github.com/zhangxq0606-ctrl/PostInX/releases" target="_blank" rel="noopener noreferrer">Releases</a>
+        <a href="https://github.com/zhangxq0606-ctrl/PostInX/blob/main/docs/OPERATIONS.md" target="_blank" rel="noopener noreferrer">排障指南</a>
         <a href="https://github.com/zhangxq0606-ctrl/PostInX/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT 协议</a>
       </div>
     </div>

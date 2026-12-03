@@ -5,6 +5,7 @@ const PRESETS = {
       'Just set up PostInX: write in Chinese right inside X, stream it into natural English in one click, and restore your original draft anytime. #BuildInPublic',
       'Built PostInX for thinking faster in Chinese on X — one click streams an idiomatic English draft right in the compose box, with instant restore back. #BuildInPublic',
     ],
+    insight: '去掉了冗余开场客套，完整保留 #BuildInPublic 并控制在了 280 字内。',
     replyTo: '',
   },
   reply: {
@@ -13,6 +14,7 @@ const PRESETS = {
       'Totally agree — that is why I built a lightweight local tool that swaps the draft in place without hijacking the Post button, with one-click Chinese restore.',
       'Same frustration here. Ended up building a tiny tool that translates right inside the box, keeps you in control of hitting Post, and restores Chinese in one click.',
     ],
+    insight: '已结合上方 @indie_maker 原帖语气转为自然跟帖口吻，可随时退回中文。',
     replyTo: 'I love posting in English to reach global builders, but extensions that hijack the Post button always make me nervous.',
   },
   note: {
@@ -21,6 +23,7 @@ const PRESETS = {
       'Locking down the local sandbox and tearing down background processes within 2 seconds matters way more than ten flashy features @x_builders',
       'Funny how the real polish in local AI tools is invisible: zero-tool isolation and cleaning up child processes in 2 seconds @x_builders',
     ],
+    insight: '原样锁住 @x_builders 提及，压短了从句节奏更像日常开发者推文。',
     replyTo: '',
   },
 };
@@ -28,23 +31,32 @@ const PRESETS = {
 const ENGINE_DETAILS = {
   cli: {
     title2: '本机沙箱静默转写',
-    desc2: '浏览器按需静默拉起，在空目录只读运行，绝不碰本地文件或黑窗闪烁。',
-    showCliList: true,
+    desc2: '浏览器按需静默拉起，在空目录只读运行，绝不碰本地文件或弹窗闪烁。',
+    showCliDock: true,
   },
   api: {
     title2: '本地密钥直接请求',
     desc2: 'API Key 仅保存在浏览器本地，支持 DeepSeek 与任意 OpenAI 兼容接口。',
-    showCliList: false,
+    showCliDock: false,
   },
 };
 
+const CLI_NOTES = {
+  codex: 'Codex：自动连接已登录账号，仅做纯文本转换，禁止读写代码仓库与执行命令。',
+  agy: 'Antigravity：以独立无工具模式运行，断绝本地读写权限，仅输出译文。',
+  opencode: 'OpenCode：自动读取可用模型列表，在受限空目录隔离运行。',
+};
+
 const input = document.getElementById('composerInput');
+const avatarEl = document.querySelector('.avatar');
 const translateBtn = document.getElementById('translateBtn');
 const translateBtnLabel = document.getElementById('translateBtnLabel');
 const restoreBtn = document.getElementById('restoreBtn');
 const rewriteBtn = document.getElementById('rewriteBtn');
+const shortcutChip = document.getElementById('shortcutChip');
 const postDemoBtn = document.getElementById('postDemoBtn');
-const stageStatus = document.getElementById('stageStatus');
+const stageInsight = document.getElementById('stageInsight');
+const stageInsightText = document.getElementById('stageInsightText');
 const replyContext = document.getElementById('replyContext');
 const replySourceText = document.getElementById('replySourceText');
 const premiumToggle = document.getElementById('premiumToggle');
@@ -78,14 +90,14 @@ function updateCharMeter() {
   autoGrowInput();
 }
 
-function setStatus(text) {
+function setInsight(text) {
   if (!text) {
-    stageStatus.hidden = true;
-    stageStatus.textContent = '';
+    stageInsight.hidden = true;
+    stageInsightText.textContent = '';
     return;
   }
-  stageStatus.hidden = false;
-  stageStatus.textContent = text;
+  stageInsight.hidden = false;
+  stageInsightText.textContent = text;
 }
 
 function stopStream() {
@@ -100,6 +112,9 @@ function setButtonState(translated) {
   translateBtnLabel.textContent = translated ? '已转英文' : '译';
   restoreBtn.hidden = !translated;
   rewriteBtn.hidden = !translated;
+  postDemoBtn.classList.toggle('is-ready', translated);
+  avatarEl.textContent = translated ? 'EN' : '中';
+  avatarEl.classList.toggle('is-en', translated);
 }
 
 function loadPreset(name) {
@@ -125,7 +140,7 @@ function loadPreset(name) {
     btn.setAttribute('aria-selected', selected ? 'true' : 'false');
   });
 
-  setStatus('');
+  setInsight('');
   updateCharMeter();
 }
 
@@ -144,12 +159,12 @@ function buildDemoTranslation(sourceText, variantIdx) {
   return preserved ? `${base} ${preserved}`.trim() : base;
 }
 
-function runStream(targetText, statusDone) {
+function runStream(targetText, insightText) {
   stopStream();
   const tokens = targetText.split(' ');
   let idx = 0;
   input.value = '';
-  setStatus('正在原地流式写入英文…');
+  setInsight('正在原地流式写入英文…');
 
   streamTimer = setInterval(() => {
     idx += 1;
@@ -158,9 +173,9 @@ function runStream(targetText, statusDone) {
     if (idx >= tokens.length) {
       stopStream();
       setButtonState(true);
-      setStatus(statusDone);
+      setInsight(insightText);
     }
-  }, 40);
+  }, 38);
 }
 
 translateBtn.addEventListener('click', () => {
@@ -172,14 +187,14 @@ translateBtn.addEventListener('click', () => {
   }
   const target = buildDemoTranslation(backupZh, rewriteIndex);
   const doneText = backupZh.trim() === PRESETS[activePreset].zh.trim()
-    ? '转换完成，可点「还原中文」退回原稿或点「重写」。'
-    : '离线演示模式已模拟转换；正式插件将直连你的模型。';
+    ? PRESETS[activePreset].insight
+    : '离线演示已模拟流式转换并保留原符号；正式插件将直连你的模型生成完整译文。';
   runStream(target, doneText);
 });
 
 rewriteBtn.addEventListener('click', () => {
   rewriteIndex += 1;
-  runStream(buildDemoTranslation(backupZh, rewriteIndex), '已生成新版本表达，仍可随时一键还原中文。');
+  runStream(buildDemoTranslation(backupZh, rewriteIndex), '已切换另一版地道英文表达，仍可一键退回中文。');
 });
 
 restoreBtn.addEventListener('click', () => {
@@ -187,13 +202,13 @@ restoreBtn.addEventListener('click', () => {
   input.value = backupZh;
   setButtonState(false);
   updateCharMeter();
-  setStatus('已无损还原中文原稿。');
+  setInsight('已无损还原中文原稿，原有格式与提及完整保留。');
 });
 
 input.addEventListener('input', () => {
   if (streamTimer !== null) {
     stopStream();
-    setStatus('检测到手动编辑，已停止流式覆盖。');
+    setInsight('检测到你手动修改，已停止流式覆盖把控制权交还给你。');
   }
   if (!isTranslated) {
     backupZh = input.value;
@@ -204,12 +219,14 @@ input.addEventListener('input', () => {
 input.addEventListener('keydown', (e) => {
   if (e.altKey && (e.key === 't' || e.key === 'T')) {
     e.preventDefault();
+    shortcutChip.classList.add('is-lit');
+    setTimeout(() => shortcutChip.classList.remove('is-lit'), 320);
     translateBtn.click();
   }
 });
 
 postDemoBtn.addEventListener('click', () => {
-  setStatus('演示提示：正式插件同样由你手动确认才发布，绝不代点发送。');
+  setInsight('安全拦截：正式扩展只替你写回草稿，最后点击 Post 发布永远由你本人确认。');
 });
 
 premiumToggle.addEventListener('click', () => {
@@ -223,10 +240,64 @@ document.querySelectorAll('.preset-btn').forEach((btn) => {
   btn.addEventListener('click', () => loadPreset(btn.dataset.preset));
 });
 
-// Dual-engine toggle
+// Section 2: 3-stage Anti-Translationese Scrubber
+(() => {
+  const STAGES = [
+    {
+      badge: '普通机翻直译',
+      badgeClass: 'is-warn',
+      count: '246 / 280 · 偏冗长',
+      countClass: 'is-warn',
+      html: 'I am very excited to announce that I have recently packaged and launched PostInX! With this tool, you can write in Chinese inside X, click once to stream it into authentic English, and restore it at any time. <span class="tag-keep">#BuildInPublic</span>',
+      notes: ['开头堆砌客套长从句', '结构照搬中文语序', '读起来明显像机器直译'],
+    },
+    {
+      badge: '步骤 2 / 3 · 裁掉客套与翻译腔',
+      badgeClass: '',
+      count: '正在精炼表达',
+      countClass: '',
+      html: '<span class="fluff-cut">I am very excited to announce that I have recently packaged and launched</span> Just shipped PostInX — <span class="fluff-cut">With this tool, you can</span> write in Chinese inside X, <span class="fluff-cut">click once to stream it into authentic</span> stream natural English in one click, and <span class="fluff-cut">restore it at any time</span> snap back anytime. <span class="tag-keep">#BuildInPublic</span>',
+      notes: ['划除 AI 讨好腔开场', '去掉啰嗦介词结构', '原样锁定 #BuildInPublic'],
+    },
+    {
+      badge: 'PostInX 地道成稿',
+      badgeClass: 'is-good',
+      count: '139 / 280 · 充裕可发',
+      countClass: 'is-good',
+      html: 'Just shipped PostInX — write in Chinese right inside X, stream natural English in one click, and snap back anytime. <span class="tag-keep">#BuildInPublic</span>',
+      notes: ['自然推特口语节奏', '直给信息零废话', '比直译省出近一半配额'],
+    },
+  ];
+
+  const slider = document.getElementById('compareSlider');
+  const badgeEl = document.getElementById('compareBadge');
+  const countEl = document.getElementById('compareCount');
+  const tweetEl = document.getElementById('compareTweet');
+  const notesEl = document.getElementById('compareNotes');
+  const steps = document.querySelectorAll('.scrub-step');
+
+  function renderStage(idx) {
+    const item = STAGES[idx] || STAGES[1];
+    slider.value = String(idx);
+    badgeEl.textContent = item.badge;
+    badgeEl.className = `compare-badge ${item.badgeClass}`.trim();
+    countEl.textContent = item.count;
+    countEl.className = `compare-count ${item.countClass}`.trim();
+    tweetEl.innerHTML = item.html;
+    notesEl.innerHTML = item.notes.map((n) => `<span>${n}</span>`).join('');
+    steps.forEach((btn) => btn.classList.toggle('is-active', Number(btn.dataset.stage) === idx));
+  }
+
+  slider.addEventListener('input', () => renderStage(Number(slider.value)));
+  steps.forEach((btn) => btn.addEventListener('click', () => renderStage(Number(btn.dataset.stage))));
+  renderStage(1);
+})();
+
+// Section 3: Dual-engine & CLI dock switcher
 const flowTitle2 = document.getElementById('flowTitle2');
 const flowDesc2 = document.getElementById('flowDesc2');
-const supportStrip = document.getElementById('supportStrip');
+const cliDock = document.getElementById('cliDock');
+const cliDetailBar = document.getElementById('cliDetailBar');
 
 document.querySelectorAll('.engine-tab').forEach((tab) => {
   tab.addEventListener('click', () => {
@@ -239,8 +310,40 @@ document.querySelectorAll('.engine-tab').forEach((tab) => {
     });
     flowTitle2.textContent = cfg.title2;
     flowDesc2.textContent = cfg.desc2;
-    supportStrip.hidden = !cfg.showCliList;
+    cliDock.hidden = !cfg.showCliDock;
   });
+});
+
+document.querySelectorAll('.cli-chip').forEach((chip) => {
+  chip.addEventListener('click', () => {
+    const key = chip.dataset.cli;
+    document.querySelectorAll('.cli-chip').forEach((c) => c.classList.toggle('is-selected', c.dataset.cli === key));
+    cliDetailBar.textContent = CLI_NOTES[key];
+  });
+});
+
+// Subtle pointer spotlight on interactive surfaces
+document.querySelectorAll('.surface-glow').forEach((el) => {
+  el.addEventListener('pointermove', (e) => {
+    const r = el.getBoundingClientRect();
+    el.style.setProperty('--mx', `${e.clientX - r.left}px`);
+    el.style.setProperty('--my', `${e.clientY - r.top}px`);
+  });
+});
+
+// Copy Windows registration command
+const copyCmdBtn = document.getElementById('copyCmdBtn');
+const INSTALL_CMD = 'powershell -NoProfile -ExecutionPolicy Bypass -File native-host\\install-win.ps1';
+copyCmdBtn.addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(INSTALL_CMD);
+    copyCmdBtn.textContent = '已复制注册命令';
+    setTimeout(() => {
+      copyCmdBtn.textContent = '复制注册命令';
+    }, 1800);
+  } catch {
+    copyCmdBtn.textContent = '请解压后运行 install-win.bat';
+  }
 });
 
 function syncTopbar() {
@@ -249,84 +352,180 @@ function syncTopbar() {
 window.addEventListener('scroll', syncTopbar, { passive: true });
 syncTopbar();
 
-// Desktop inertia-assisted smooth wheel scroll
+// Desktop smooth scroll (showcase-craft golden parameters: lambda=8, trackpad passthrough, easeOutExpo anchors)
 (() => {
-  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const finePointer = window.matchMedia('(pointer: fine)');
-  if (reduced.matches || !finePointer.matches) return;
+  const reducedQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const fineQuery = window.matchMedia('(pointer: fine)');
+
+  const LAMBDA = 8;
+  const WHEEL_MULTIPLIER = 1.03;
+  const ANCHOR_DURATION_MS = 720;
 
   let currentY = window.scrollY;
   let targetY = window.scrollY;
-  let rafId = null;
-  let lastTime = 0;
+  let lastAppliedY = window.scrollY;
+  let wheelRafId = null;
+  let anchorRafId = null;
+  let lastWheelTime = 0;
+  let trackpadLockUntil = 0;
 
   function maxScroll() {
     return Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
   }
 
-  function step(now) {
-    if (!lastTime) lastTime = now;
-    const dt = Math.min((now - lastTime) / 1000, 0.05);
-    lastTime = now;
-
-    const diff = targetY - currentY;
-    if (Math.abs(diff) < 0.4) {
-      window.scrollTo(0, targetY);
-      rafId = null;
-      lastTime = 0;
-      return;
-    }
-
-    const alpha = 1 - Math.exp(-14 * dt);
-    currentY += diff * alpha;
-    window.scrollTo(0, currentY);
-    rafId = requestAnimationFrame(step);
+  function applyScroll(y) {
+    lastAppliedY = y;
+    window.scrollTo(0, y);
   }
 
-  function cancelInertia() {
-    if (rafId !== null) {
-      cancelAnimationFrame(rafId);
-      rafId = null;
-      lastTime = 0;
+  function cancelWheel() {
+    if (wheelRafId !== null) {
+      cancelAnimationFrame(wheelRafId);
+      wheelRafId = null;
+      lastWheelTime = 0;
     }
     currentY = window.scrollY;
     targetY = window.scrollY;
   }
 
+  function cancelAnchor() {
+    if (anchorRafId !== null) {
+      cancelAnimationFrame(anchorRafId);
+      anchorRafId = null;
+    }
+  }
+
+  function cancelAll() {
+    cancelAnchor();
+    cancelWheel();
+  }
+
+  function normalizeDeltaY(e) {
+    if (e.deltaMode === 1) return e.deltaY * 40;
+    if (e.deltaMode === 2) return e.deltaY * window.innerHeight * 0.9;
+    return e.deltaY;
+  }
+
+  function isTrackpadGesture(e, now) {
+    if (e.deltaMode !== 0) {
+      trackpadLockUntil = 0;
+      return false;
+    }
+    const absY = Math.abs(e.deltaY);
+    const hasSubPixel = !Number.isInteger(e.deltaY) && absY < 40;
+    const hasLateralDrift = e.deltaX !== 0 && absY < 50;
+    const isFineStep = absY > 0 && absY < 18;
+    if (hasSubPixel || hasLateralDrift || isFineStep) {
+      trackpadLockUntil = now + 140;
+      return true;
+    }
+    if (now < trackpadLockUntil && absY < 48) {
+      return true;
+    }
+    return false;
+  }
+
+  function hasScrollableAncestor(target, deltaY) {
+    let node = target instanceof Element ? target : target?.parentElement;
+    while (node && node !== document.documentElement && node !== document.body) {
+      if (node.hasAttribute('data-native-scroll')) return true;
+      const style = getComputedStyle(node);
+      if (/(auto|scroll|overlay)/.test(style.overflowY) && node.scrollHeight > node.clientHeight + 1) {
+        const canUp = deltaY < 0 && node.scrollTop > 0;
+        const canDown = deltaY > 0 && node.scrollTop + node.clientHeight < node.scrollHeight - 1;
+        if (canUp || canDown) return true;
+      }
+      node = node.parentElement;
+    }
+    return false;
+  }
+
+  function stepWheel(now) {
+    if (!lastWheelTime) lastWheelTime = now;
+    const dt = Math.min((now - lastWheelTime) / 1000, 0.05);
+    lastWheelTime = now;
+
+    const diff = targetY - currentY;
+    if (Math.abs(diff) < 0.4) {
+      applyScroll(targetY);
+      wheelRafId = null;
+      lastWheelTime = 0;
+      return;
+    }
+
+    const alpha = 1 - Math.exp(-LAMBDA * dt);
+    currentY += diff * alpha;
+    applyScroll(currentY);
+    wheelRafId = requestAnimationFrame(stepWheel);
+  }
+
   window.addEventListener('wheel', (e) => {
-    if (e.ctrlKey || e.metaKey) return;
-    if (e.target && e.target.closest('textarea, [data-native-scroll]')) return;
+    if (reducedQuery.matches || !fineQuery.matches) return;
+    if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+    if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+    if (isTrackpadGesture(e, performance.now())) {
+      cancelAll();
+      return;
+    }
+
+    const dy = normalizeDeltaY(e);
+    if (!dy || hasScrollableAncestor(e.target, dy)) return;
+
     e.preventDefault();
-    if (rafId === null) {
+    cancelAnchor();
+    if (wheelRafId === null) {
       currentY = window.scrollY;
       targetY = window.scrollY;
     }
-    targetY = Math.max(0, Math.min(maxScroll(), targetY + e.deltaY * 1.05));
-    if (rafId === null) {
-      lastTime = 0;
-      rafId = requestAnimationFrame(step);
+    targetY = Math.max(0, Math.min(maxScroll(), targetY + dy * WHEEL_MULTIPLIER));
+    if (wheelRafId === null) {
+      lastWheelTime = 0;
+      wheelRafId = requestAnimationFrame(stepWheel);
     }
   }, { passive: false });
 
-  window.addEventListener('pointerdown', cancelInertia, { passive: true });
+  window.addEventListener('scroll', () => {
+    if ((wheelRafId !== null || anchorRafId !== null) && Math.abs(window.scrollY - lastAppliedY) > 2.5) {
+      cancelAll();
+    }
+  }, { passive: true });
+
+  window.addEventListener('pointerdown', cancelAll, { passive: true });
   window.addEventListener('keydown', (e) => {
     if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '].includes(e.key)) {
-      cancelInertia();
+      cancelAll();
     }
   }, { passive: true });
 
   document.querySelectorAll('a[href^="#"]').forEach((anchor) => {
     anchor.addEventListener('click', (e) => {
+      if (reducedQuery.matches || !fineQuery.matches) return;
       const id = anchor.getAttribute('href').slice(1);
       const el = id ? document.getElementById(id) : null;
       if (!el) return;
+
       e.preventDefault();
-      currentY = window.scrollY;
-      targetY = Math.max(0, Math.min(maxScroll(), el.getBoundingClientRect().top + window.scrollY - 76));
-      if (rafId === null) {
-        lastTime = 0;
-        rafId = requestAnimationFrame(step);
+      cancelAll();
+      const marginTop = parseFloat(getComputedStyle(el).scrollMarginTop) || 76;
+      const startY = window.scrollY;
+      const endY = Math.max(0, Math.min(maxScroll(), el.getBoundingClientRect().top + startY - marginTop));
+      const startTime = performance.now();
+
+      function stepAnchor(now) {
+        const t = Math.min(1, (now - startTime) / ANCHOR_DURATION_MS);
+        const eased = t === 1 ? 1 : 1 - Math.pow(2, -10 * t);
+        const nextY = startY + (endY - startY) * eased;
+        applyScroll(nextY);
+        currentY = nextY;
+        targetY = nextY;
+        if (t < 1) {
+          anchorRafId = requestAnimationFrame(stepAnchor);
+        } else {
+          anchorRafId = null;
+        }
       }
+
+      anchorRafId = requestAnimationFrame(stepAnchor);
     });
   });
 })();
