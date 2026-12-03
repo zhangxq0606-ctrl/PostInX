@@ -1,0 +1,129 @@
+#!/usr/bin/env node
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const rootDir = path.resolve(__dirname, '..');
+
+const args = process.argv.slice(2);
+const checkOnly = args.includes('--check');
+const tagIdx = args.indexOf('--tag');
+const tagArg = tagIdx >= 0 ? args[tagIdx + 1] : null;
+const targetVerArg = args.find((a) => !a.startsWith('--') && a !== tagArg);
+
+function assertSemver(v, label) {
+  if (!/^\d+\.\d+\.\d+$/.test(v)) {
+    throw new Error(`${label} "${v}" is not valid X.Y.Z semver`);
+  }
+}
+
+async function readText(rel) {
+  return fs.readFile(path.join(rootDir, rel), 'utf8');
+}
+
+async function writeText(rel, content) {
+  await fs.writeFile(path.join(rootDir, rel), content, 'utf8');
+}
+
+async function getCurrentVersion() {
+  const pkg = JSON.parse(await readText('extension/package.json'));
+  return pkg.version;
+}
+
+async function syncAll(ver) {
+  assertSemver(ver, 'Target version');
+
+  const manifest = JSON.parse(await readText('extension/manifest.json'));
+  manifest.version = ver;
+  await writeText('extension/manifest.json', `${JSON.stringify(manifest, null, 2)}\n`);
+
+  const pkg = JSON.parse(await readText('extension/package.json'));
+  pkg.version = ver;
+  await writeText('extension/package.json', `${JSON.stringify(pkg, null, 2)}\n`);
+
+  const popup = await readText('extension/src/popup/popup.html');
+  await writeText(
+    'extension/src/popup/popup.html',
+    popup.replace(/<span class="badge">v\d+\.\d+\.\d+<\/span>/, `<span class="badge">v${ver}</span>`),
+  );
+
+  const cargo = await readText('native-host/Cargo.toml');
+  await writeText(
+    'native-host/Cargo.toml',
+    cargo.replace(/^version\s*=\s*"\d+\.\d+\.\d+"/m, `version = "${ver}"`),
+  );
+
+  const webHtml = await readText('website/index.html');
+  const nextHtml = webHtml
+    .replace(/v\d+\.\d+\.\d+/g, `v${ver}`)
+    .replace(/(\/dl\/v)\d+\.\d+\.\d+\//g, `$1${ver}/`);
+  await writeText('website/index.html', nextHtml);
+
+  const webJs = await readText('website/app.js');
+  await writeText(
+    'website/app.js',
+    webJs.replace(/(version:\s*['"])v?\d+\.\d+\.\d+(['"])/, `$1v${ver}$2`),
+  );
+
+  const readme = await readText('README.md');
+  await writeText('README.md', readme.replace(/v\d+\.\d+\.\d+/g, `v${ver}`));
+
+  console.log(`Synced PostInX version to ${ver}`);
+}
+
+async function checkAll(expectedTag) {
+  const manifest = JSON.parse(await readText('extension/manifest.json'));
+  const pkg = JSON.parse(await readText('extension/package.json'));
+  const popup = await readText('extension/src/popup/popup.html');
+  const cargo = await readText('native-host/Cargo.toml');
+  const webHtml = await readText('website/index.html');
+  const webJs = await readText('website/app.js');
+  const readme = await readText('README.md');
+
+  const base = pkg.version;
+  assertSemver(base, 'extension/package.json version');
+
+  const checks = [];
+  checks.push(['extension/manifest.json', manifest.version === base, manifest.version]);
+
+  const popupMatch = popup.match(/<span class="badge">v(\d+\.\d+\.\d+)<\/span>/);
+  checks.push(['extension/src/popup/popup.html', popupMatch?.[1] === base, popupMatch?.[1]]);
+
+  const cargoMatch = cargo.match(/^version\s*=\s*"(\d+\.\d+\.\d+)"/m);
+  checks.push(['native-host/Cargo.toml', cargoMatch?.[1] === base, cargoMatch?.[1]]);
+
+  const jsMatch = webJs.match(/version:\s*['"]v?(\d+\.\d+\.\d+)['"]/);
+  checks.push(['website/app.js RELEASE.version', jsMatch?.[1] === base, jsMatch?.[1]]);
+
+  const escaped = base.replace(/\./g, '\\.');
+  const staleHtmlRegex = new RegExp(`v(?!${escaped})\\d+\\.\\d+\\.\\d+`);
+  const htmlHasAll = webHtml.includes(`v${base}`) && !staleHtmlRegex.test(webHtml);
+  checks.push(['website/index.html', htmlHasAll, htmlHasAll ? base : 'stale version found']);
+
+  const readmeMatch = readme.match(/v(\d+\.\d+\.\d+)/);
+  checks.push(['README.md', readmeMatch?.[1] === base, readmeMatch?.[1]]);
+
+  if (expectedTag) {
+    const cleanTag = expectedTag.replace(/^v/, '');
+    assertSemver(cleanTag, '--tag');
+    checks.push([`tag (${expectedTag})`, cleanTag === base, cleanTag]);
+  }
+
+  const failed = checks.filter(([, ok]) => !ok);
+  if (failed.length > 0) {
+    for (const [name, , actual] of failed) {
+      console.error(`Version mismatch in ${name}: expected ${base}, got ${actual}`);
+    }
+    process.exit(1);
+  }
+  console.log(`All version references verified cleanly at ${base}`);
+}
+
+if (checkOnly) {
+  await checkAll(tagArg);
+} else {
+  const nextVer = targetVerArg || (await getCurrentVersion());
+  await syncAll(nextVer);
+  await checkAll(tagArg);
+}

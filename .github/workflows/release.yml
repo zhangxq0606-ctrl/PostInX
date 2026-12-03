@@ -1,0 +1,175 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (e.g. v0.1.1; leave empty to use extension/package.json)'
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  preflight:
+    name: Preflight & Version Check
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.resolve.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: extension/package-lock.json
+
+      - name: Resolve release tag
+        id: resolve
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TAG="${{ github.event.inputs.tag }}"
+            if [ -z "$TAG" ]; then
+              TAG="v$(node -p "require('./extension/package.json').version")"
+            fi
+          else
+            TAG="${GITHUB_REF_NAME}"
+          fi
+          echo "Resolved tag: $TAG"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+      - name: Verify synced versions match tag
+        env:
+          TAG: ${{ steps.resolve.outputs.tag }}
+        run: node scripts/sync-version.mjs --check --tag "$TAG"
+
+      - name: Install & test extension
+        working-directory: extension
+        run: |
+          npm ci
+          npm run typecheck
+          npm run test
+          npm run build
+
+  package:
+    name: Package (${{ matrix.label }})
+    needs: preflight
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            label: Windows x64
+            shell: pwsh
+            artifact: postinx-win-x64.zip
+          - os: macos-latest
+            label: macOS arm64
+            shell: bash
+            artifact: postinx-macos-arm64.zip
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: extension/package-lock.json
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: native-host -> target
+
+      - name: Install extension dependencies
+        working-directory: extension
+        run: npm ci
+
+      - name: Build Windows release archive
+        if: matrix.os == 'windows-latest'
+        shell: pwsh
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts/package-win.ps1
+
+      - name: Build macOS release archive
+        if: matrix.os == 'macos-latest'
+        shell: bash
+        run: bash scripts/package-mac.sh
+
+      - name: Upload packaged archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: dist/${{ matrix.artifact }}
+          if-no-files-found: error
+
+  publish:
+    name: Publish GitHub Release
+    needs:
+      - preflight
+      - package
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download release artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Generate SHA256SUMS.txt
+        working-directory: release-assets
+        run: |
+          sha256sum postinx-win-x64.zip postinx-macos-arm64.zip > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Create or update published GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.preflight.outputs.tag }}
+          TARGET_SHA: ${{ github.sha }}
+        run: |
+          node -e '
+            const fs = require("fs");
+            const tag = process.env.TAG;
+            const notes = [
+              `## PostInX ${tag}`,
+              ``,
+              `X（Twitter）中文写作转地道英文桌面浏览器助手（Chrome / Edge），支持本机 CLI 额度（Codex / Antigravity / OpenCode）与 OpenAI 兼容 API Key 直连。`,
+              ``,
+              `### 下载包说明`,
+              `- \`postinx-win-x64.zip\`：Windows 10 / 11 (x64) 完整包（含 \`extension/\` 扩展与 \`native-host/\` 宿主，双击 \`native-host\\scripts\\install-win.bat\` 一键注册）。`,
+              `- \`postinx-macos-arm64.zip\`：macOS Apple Silicon (M 系列) 完整包（含 \`extension/\` 扩展与 \`native-host/\` 宿主，运行 \`bash native-host/scripts/install-mac.sh\` 一键注册）。`,
+              `- \`SHA256SUMS.txt\`：压缩包 SHA-256 校验值。`,
+              ``,
+              `### 首次运行提示`,
+              `- **Windows SmartScreen**：本开源发布暂未购买商用代码签名证书；若系统弹出保护提示，点击「更多信息」→「仍要运行」即可。`,
+              `- **macOS Gatekeeper**：若终端或系统拦截未公证的 \`postinx-host\` / 脚本，安装脚本或手动执行 \`xattr -cr <解压目录>\` 后即可正常注册运行。`,
+              ``
+            ].join("\n");
+            fs.writeFileSync("release-notes.md", notes, "utf8");
+          '
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" \
+              release-assets/postinx-win-x64.zip \
+              release-assets/postinx-macos-arm64.zip \
+              release-assets/SHA256SUMS.txt \
+              --clobber
+            gh release edit "$TAG" --notes-file release-notes.md --draft=false
+          else
+            gh release create "$TAG" \
+              release-assets/postinx-win-x64.zip \
+              release-assets/postinx-macos-arm64.zip \
+              release-assets/SHA256SUMS.txt \
+              --title "PostInX $TAG" \
+              --target "$TARGET_SHA" \
+              --notes-file release-notes.md
+          fi

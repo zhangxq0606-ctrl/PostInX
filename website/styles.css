@@ -629,6 +629,23 @@ textarea {
   background: rgba(234, 240, 245, 0.06);
 }
 
+.hero-source-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 44px;
+  padding: 0 10px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--muted);
+  transition: color 180ms var(--ease);
+}
+
+.hero-source-link:hover,
+.hero-source-link:focus-visible {
+  color: var(--fg);
+}
+
 /* Sections */
 .section {
   padding: 96px 0;
@@ -819,6 +836,27 @@ textarea {
   color: var(--muted);
   padding-top: 14px;
   border-top: 1px solid var(--border);
+}
+
+.real-proof {
+  margin: 26px 0 0;
+  border-radius: 20px;
+  overflow: hidden;
+  padding: 16px 16px 14px;
+}
+
+.real-proof img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 12px;
+}
+
+.real-proof-caption {
+  padding: 12px 6px 2px;
+  font-size: 13px;
+  color: var(--muted);
+  text-align: center;
 }
 
 /* Section 3: Dual-engine & live CLI dock */
@@ -1066,9 +1104,24 @@ textarea {
   text-wrap: pretty;
 }
 
+.install-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+  margin-bottom: 38px;
+}
+
 .release-dock {
   border-radius: 18px;
-  padding: 24px 28px;
+  padding: 24px 28px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.release-dock-main {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1093,6 +1146,28 @@ textarea {
   align-items: center;
   gap: 10px;
   flex-wrap: wrap;
+}
+
+.release-fallback {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.release-fallback a {
+  color: var(--accent);
+  transition: opacity 160ms var(--ease);
+}
+
+.release-fallback a:hover,
+.release-fallback a:focus-visible {
+  opacity: 0.8;
+  text-decoration: underline;
 }
 
 /* Footer */

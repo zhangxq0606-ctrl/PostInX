@@ -1,3 +1,10 @@
+const RELEASE = {
+  version: 'v0.1.1',
+  repo: 'zhangxq0606-ctrl/PostInX',
+  winFile: 'postinx-win-x64.zip',
+  macFile: 'postinx-macos-arm64.zip',
+};
+
 const PRESETS = {
   launch: {
     zh: '刚把 PostInX 装好：留在 X 里写中文，点一下流式转成地道英文，随时还能无损还原。#BuildInPublic',
@@ -299,11 +306,13 @@ const flowDesc2 = document.getElementById('flowDesc2');
 const cliDock = document.getElementById('cliDock');
 const cliDetailBar = document.getElementById('cliDetailBar');
 
-document.querySelectorAll('.engine-tab').forEach((tab) => {
+const engineTabs = document.querySelectorAll('[data-engine]');
+engineTabs.forEach((tab) => {
   tab.addEventListener('click', () => {
     const key = tab.dataset.engine;
     const cfg = ENGINE_DETAILS[key];
-    document.querySelectorAll('.engine-tab').forEach((t) => {
+    if (!cfg) return;
+    engineTabs.forEach((t) => {
       const active = t.dataset.engine === key;
       t.classList.toggle('is-active', active);
       t.setAttribute('aria-selected', active ? 'true' : 'false');
@@ -331,20 +340,128 @@ document.querySelectorAll('.surface-glow').forEach((el) => {
   });
 });
 
-// Copy Windows registration command
-const copyCmdBtn = document.getElementById('copyCmdBtn');
-const INSTALL_CMD = 'powershell -NoProfile -ExecutionPolicy Bypass -File native-host\\install-win.ps1';
-copyCmdBtn.addEventListener('click', async () => {
-  try {
-    await navigator.clipboard.writeText(INSTALL_CMD);
-    copyCmdBtn.textContent = '已复制注册命令';
-    setTimeout(() => {
-      copyCmdBtn.textContent = '复制注册命令';
-    }, 1800);
-  } catch {
-    copyCmdBtn.textContent = '请解压后运行 install-win.bat';
+// Copy Windows / macOS registration command & dual-platform download switcher
+(() => {
+  const winProxy = `/dl/${RELEASE.version}/${RELEASE.winFile}`;
+  const macProxy = `/dl/${RELEASE.version}/${RELEASE.macFile}`;
+  const winGithub = `https://github.com/${RELEASE.repo}/releases/download/${RELEASE.version}/${RELEASE.winFile}`;
+  const macGithub = `https://github.com/${RELEASE.repo}/releases/download/${RELEASE.version}/${RELEASE.macFile}`;
+  const ghfastPrefix = 'https://ghfast.top/';
+
+  const OS_COPY = {
+    win: {
+      step1: '下载 Windows 安装包并解压到固定本地文件夹（避免放在下载目录被误删或挪动）。',
+      step3: '用本机 CLI 就双击 install-win.bat 注册；用 API Key 直接在弹窗填入保存即可。',
+      tip: '含扩展与本机宿主，无需编译环境；若 Windows 弹安全拦截，点「更多信息 → 仍要运行」。',
+      cmd: 'powershell -NoProfile -ExecutionPolicy Bypass -File native-host\\install-win.ps1',
+      btnText: '复制 Win 注册命令',
+      githubUrl: winGithub,
+    },
+    mac: {
+      step1: '下载 macOS ARM64 安装包，解压到固定目录（Apple Silicon 原生构建）。',
+      step3: '用本机 CLI 就跑一次 bash native-host/install-mac.sh 注册；用 API Key 直接在弹窗填入即可。',
+      tip: 'install-mac.sh 会自动解除 Gatekeeper 隔离属性，并写入 Chrome / Edge 原生宿主目录。',
+      cmd: 'bash native-host/install-mac.sh',
+      btnText: '复制 Mac 注册命令',
+      githubUrl: macGithub,
+    },
+  };
+
+  function detectOs() {
+    const plat = navigator.userAgentData?.platform || navigator.platform || navigator.userAgent || '';
+    return /mac|darwin/i.test(plat) ? 'mac' : 'win';
   }
-});
+
+  let selectedOs = detectOs();
+
+  const heroPrimaryDl = document.getElementById('heroPrimaryDl');
+  const heroPrimaryLabel = document.getElementById('heroPrimaryLabel');
+  const heroAltDl = document.getElementById('heroAltDl');
+  const heroAltLabel = document.getElementById('heroAltLabel');
+
+  const dockPrimaryDl = document.getElementById('dockPrimaryDl');
+  const dockAltDl = document.getElementById('dockAltDl');
+  const dockMirrorLink = document.getElementById('dockMirrorLink');
+  const dockGithubLink = document.getElementById('dockGithubLink');
+  const dockShaLink = document.getElementById('dockShaLink');
+  const installStep1 = document.getElementById('installStep1');
+  const installStep3 = document.getElementById('installStep3');
+  const dockPlatformTip = document.getElementById('dockPlatformTip');
+  const copyCmdBtn = document.getElementById('copyCmdBtn');
+
+  function syncHeroByDetectedOs(os) {
+    if (os === 'mac') {
+      heroPrimaryDl.href = macProxy;
+      heroPrimaryDl.setAttribute('download', RELEASE.macFile);
+      heroPrimaryLabel.textContent = `下载 macOS M 版 ${RELEASE.version}`;
+      heroAltDl.href = winProxy;
+      heroAltDl.setAttribute('download', RELEASE.winFile);
+      heroAltLabel.textContent = '下载 Windows 版';
+    } else {
+      heroPrimaryDl.href = winProxy;
+      heroPrimaryDl.setAttribute('download', RELEASE.winFile);
+      heroPrimaryLabel.textContent = `下载 Windows 版 ${RELEASE.version}`;
+      heroAltDl.href = macProxy;
+      heroAltDl.setAttribute('download', RELEASE.macFile);
+      heroAltLabel.textContent = '下载 macOS M 版';
+    }
+  }
+
+  function applyInstallOs(os) {
+    selectedOs = os;
+    const cfg = OS_COPY[os];
+    document.querySelectorAll('[data-os]').forEach((tab) => {
+      const active = tab.dataset.os === os;
+      tab.classList.toggle('is-active', active);
+      tab.setAttribute('aria-selected', active ? 'true' : 'false');
+    });
+
+    installStep1.textContent = cfg.step1;
+    installStep3.textContent = cfg.step3;
+    dockPlatformTip.textContent = cfg.tip;
+    copyCmdBtn.textContent = cfg.btnText;
+
+    if (os === 'mac') {
+      dockPrimaryDl.href = macProxy;
+      dockPrimaryDl.setAttribute('download', RELEASE.macFile);
+      dockPrimaryDl.textContent = '下载 macOS M 版';
+      dockAltDl.href = winProxy;
+      dockAltDl.setAttribute('download', RELEASE.winFile);
+      dockAltDl.textContent = '下载 Windows 版';
+    } else {
+      dockPrimaryDl.href = winProxy;
+      dockPrimaryDl.setAttribute('download', RELEASE.winFile);
+      dockPrimaryDl.textContent = '下载 Windows 版';
+      dockAltDl.href = macProxy;
+      dockAltDl.setAttribute('download', RELEASE.macFile);
+      dockAltDl.textContent = '下载 macOS M 版';
+    }
+
+    dockMirrorLink.href = `${ghfastPrefix}${cfg.githubUrl}`;
+    dockGithubLink.href = cfg.githubUrl;
+    dockShaLink.href = `/dl/${RELEASE.version}/SHA256SUMS.txt`;
+  }
+
+  document.querySelectorAll('[data-os]').forEach((tab) => {
+    tab.addEventListener('click', () => applyInstallOs(tab.dataset.os));
+  });
+
+  copyCmdBtn.addEventListener('click', async () => {
+    const cfg = OS_COPY[selectedOs];
+    try {
+      await navigator.clipboard.writeText(cfg.cmd);
+      copyCmdBtn.textContent = '已复制命令';
+      setTimeout(() => {
+        copyCmdBtn.textContent = OS_COPY[selectedOs].btnText;
+      }, 1800);
+    } catch {
+      copyCmdBtn.textContent = selectedOs === 'mac' ? '请跑 install-mac.sh' : '请双击 install-win.bat';
+    }
+  });
+
+  syncHeroByDetectedOs(selectedOs);
+  applyInstallOs(selectedOs);
+})();
 
 function syncTopbar() {
   topbar.classList.toggle('is-scrolled', window.scrollY > 18);

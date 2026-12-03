@@ -35,7 +35,7 @@
         <div class="hero-copy">
           <div class="eyebrow">
             <span class="eyebrow-dot" aria-hidden="true"></span>
-            <span>Chrome / Edge 扩展 · MIT 开源 · v0.1.0</span>
+            <span>Chrome / Edge 扩展 · Win &amp; Mac · v0.1.1</span>
           </div>
           <h1>用中文写推，一键成地道英文</h1>
           <p class="hero-subtitle">留在熟悉的 X 输入框里直接转换与还原中文，可用本机 AI CLI 额度，也可填 Key 直连。</p>
@@ -105,13 +105,16 @@
         </div>
 
         <div class="hero-actions">
-          <a class="btn-download" href="https://github.com/zhangxq0606-ctrl/PostInX/releases/download/v0.1.0/postinx-win-x64.zip">
+          <a class="btn-download" id="heroPrimaryDl" href="/dl/v0.1.1/postinx-win-x64.zip" download="postinx-win-x64.zip">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/>
             </svg>
-            <span>下载 Windows 版 v0.1.0</span>
+            <span id="heroPrimaryLabel">下载 Windows 版 v0.1.1</span>
           </a>
-          <a class="btn-secondary" href="https://github.com/zhangxq0606-ctrl/PostInX" target="_blank" rel="noopener noreferrer">
+          <a class="btn-secondary" id="heroAltDl" href="/dl/v0.1.1/postinx-macos-arm64.zip" download="postinx-macos-arm64.zip">
+            <span id="heroAltLabel">下载 macOS M 版</span>
+          </a>
+          <a class="hero-source-link" href="https://github.com/zhangxq0606-ctrl/PostInX" target="_blank" rel="noopener noreferrer">
             <span>GitHub 源码</span>
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M7 17 17 7"/><path d="M7 7h10v10"/>
@@ -155,6 +158,11 @@
             <span>字数从 304 降至 148</span>
           </div>
         </div>
+
+        <figure class="real-proof surface-glow">
+          <img src="./assets/demo.png" width="960" height="496" loading="lazy" alt="PostInX 在真实 x.com 发帖框内点击译按钮将中文转换为地道英文并显示还原中文与重写按钮的实机截图" />
+          <figcaption class="real-proof-caption">x.com 实机运行对比：不跳转页面，直接在发帖框内转换与无损还原。</figcaption>
+        </figure>
       </div>
     </section>
 
@@ -252,37 +260,52 @@
 
     <section class="section section-install" id="install">
       <div class="container">
-        <div class="section-head">
-          <p class="section-kicker">Windows 上手</p>
-          <h2>三步装好，立刻在 X 开写</h2>
+        <div class="install-head">
+          <div>
+            <p class="section-kicker" id="installKicker">Windows / macOS 上手</p>
+            <h2>三步装好，立刻在 X 开写</h2>
+          </div>
+          <div class="engine-switch" role="tablist" aria-label="选择操作系统安装方式">
+            <button type="button" class="engine-tab is-active" data-os="win" role="tab" aria-selected="true">Windows x64</button>
+            <button type="button" class="engine-tab" data-os="mac" role="tab" aria-selected="false">macOS (M 系列)</button>
+          </div>
         </div>
 
         <div class="steps-canvas">
           <div class="step-col">
             <span class="step-index">01</span>
-            <h3>下载并解压</h3>
-            <p>下载 Windows 安装包并解压到任意本地目录。</p>
+            <h3>解压到固定目录</h3>
+            <p id="installStep1">下载 Windows 安装包并解压到固定本地文件夹（避免放在下载目录被误删或挪动）。</p>
           </div>
           <div class="step-col">
             <span class="step-index">02</span>
             <h3>加载浏览器扩展</h3>
-            <p>Chrome / Edge 扩展页打开开发者模式，加载解压出的扩展文件夹。</p>
+            <p>Chrome / Edge 扩展页打开开发者模式，加载解压目录内的 extension 文件夹。</p>
           </div>
           <div class="step-col">
             <span class="step-index">03</span>
             <h3>选择驱动并启用</h3>
-            <p>要用本机 CLI 就双击一键注册脚本；用 API Key 直接在弹窗填入即可。</p>
+            <p id="installStep3">用本机 CLI 就双击 install-win.bat 注册；用 API Key 直接在弹窗填入保存即可。</p>
           </div>
         </div>
 
         <div class="release-dock surface-glow">
-          <div class="release-dock-info">
-            <div class="release-title">PostInX v0.1.0 · Windows x64</div>
-            <p class="release-sub">含扩展程序与 MIT 净室本机宿主，解压即可用，无需安装编译环境。</p>
+          <div class="release-dock-main">
+            <div class="release-dock-info">
+              <div class="release-title">PostInX v0.1.1 · Windows &amp; macOS (ARM64)</div>
+              <p class="release-sub" id="dockPlatformTip">含扩展与本机宿主，无需编译环境；若 Windows 弹安全拦截，点「更多信息 → 仍要运行」。</p>
+            </div>
+            <div class="release-dock-actions">
+              <a class="btn-download" id="dockPrimaryDl" href="/dl/v0.1.1/postinx-win-x64.zip" download="postinx-win-x64.zip">下载 Windows 版</a>
+              <a class="btn-secondary" id="dockAltDl" href="/dl/v0.1.1/postinx-macos-arm64.zip" download="postinx-macos-arm64.zip">下载 macOS M 版</a>
+              <button type="button" class="btn-secondary copy-cmd-btn" id="copyCmdBtn">复制注册命令</button>
+            </div>
           </div>
-          <div class="release-dock-actions">
-            <a class="btn-download" href="https://github.com/zhangxq0606-ctrl/PostInX/releases/download/v0.1.0/postinx-win-x64.zip">下载安装包</a>
-            <button type="button" class="btn-secondary copy-cmd-btn" id="copyCmdBtn">复制注册命令</button>
+          <div class="release-fallback">
+            <span>若主线下载较慢：</span>
+            <a id="dockMirrorLink" href="https://ghfast.top/https://github.com/zhangxq0606-ctrl/PostInX/releases/download/v0.1.1/postinx-win-x64.zip" target="_blank" rel="noopener noreferrer">备用国内镜像</a>
+            <a id="dockGithubLink" href="https://github.com/zhangxq0606-ctrl/PostInX/releases/download/v0.1.1/postinx-win-x64.zip" target="_blank" rel="noopener noreferrer">GitHub 原链</a>
+            <a id="dockShaLink" href="/dl/v0.1.1/SHA256SUMS.txt" target="_blank" rel="noopener noreferrer">SHA256 校验</a>
           </div>
         </div>
       </div>

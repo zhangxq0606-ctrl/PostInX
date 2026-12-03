@@ -37,7 +37,7 @@ impl CodexSession {
                 "clientInfo": {
                     "name": "postinx-host",
                     "title": "PostInX Host",
-                    "version": "0.1.0"
+                    "version": env!("CARGO_PKG_VERSION")
                 },
                 "capabilities": {
                     "experimentalApi": false
