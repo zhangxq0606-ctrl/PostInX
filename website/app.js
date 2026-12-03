@@ -376,6 +376,9 @@ document.querySelectorAll('.surface-glow').forEach((el) => {
 
   let selectedOs = detectOs();
 
+  const heroQuickCopyBtn = document.getElementById('heroQuickCopyBtn');
+  const heroQuickCopyLabel = document.getElementById('heroQuickCopyLabel');
+  const heroQuickTip = document.getElementById('heroQuickTip');
   const heroPrimaryDl = document.getElementById('heroPrimaryDl');
   const heroPrimaryLabel = document.getElementById('heroPrimaryLabel');
   const heroAltDl = document.getElementById('heroAltDl');
@@ -395,19 +398,21 @@ document.querySelectorAll('.surface-glow').forEach((el) => {
 
   function syncHeroByDetectedOs(os) {
     if (os === 'mac') {
+      heroQuickCopyLabel.textContent = `一键装好 macOS M 版 ${RELEASE.version}`;
       heroPrimaryDl.href = macProxy;
       heroPrimaryDl.setAttribute('download', RELEASE.macFile);
-      heroPrimaryLabel.textContent = `下载 macOS M 版 ${RELEASE.version}`;
+      heroPrimaryLabel.textContent = '下载 macOS M zip';
       heroAltDl.href = winProxy;
       heroAltDl.setAttribute('download', RELEASE.winFile);
-      heroAltLabel.textContent = '下载 Windows 版';
+      heroAltLabel.textContent = '下载 Windows zip';
     } else {
+      heroQuickCopyLabel.textContent = `一键装好 Windows 版 ${RELEASE.version}`;
       heroPrimaryDl.href = winProxy;
       heroPrimaryDl.setAttribute('download', RELEASE.winFile);
-      heroPrimaryLabel.textContent = `下载 Windows 版 ${RELEASE.version}`;
+      heroPrimaryLabel.textContent = '下载 Windows zip';
       heroAltDl.href = macProxy;
       heroAltDl.setAttribute('download', RELEASE.macFile);
-      heroAltLabel.textContent = '下载 macOS M 版';
+      heroAltLabel.textContent = '下载 macOS M zip';
     }
   }
 
@@ -430,17 +435,17 @@ document.querySelectorAll('.surface-glow').forEach((el) => {
     if (os === 'mac') {
       dockPrimaryDl.href = macProxy;
       dockPrimaryDl.setAttribute('download', RELEASE.macFile);
-      dockPrimaryDl.textContent = '下载 macOS M zip';
+      dockPrimaryDl.textContent = 'macOS M zip';
       dockAltDl.href = winProxy;
       dockAltDl.setAttribute('download', RELEASE.winFile);
-      dockAltDl.textContent = '下载 Windows zip';
+      dockAltDl.textContent = 'Windows zip';
     } else {
       dockPrimaryDl.href = winProxy;
       dockPrimaryDl.setAttribute('download', RELEASE.winFile);
-      dockPrimaryDl.textContent = '下载 Windows zip';
+      dockPrimaryDl.textContent = 'Windows zip';
       dockAltDl.href = macProxy;
       dockAltDl.setAttribute('download', RELEASE.macFile);
-      dockAltDl.textContent = '下载 macOS M zip';
+      dockAltDl.textContent = 'macOS M zip';
     }
 
     dockMirrorLink.href = `${ghfastPrefix}${cfg.githubUrl}`;
@@ -450,6 +455,23 @@ document.querySelectorAll('.surface-glow').forEach((el) => {
 
   document.querySelectorAll('[data-os]').forEach((tab) => {
     tab.addEventListener('click', () => applyInstallOs(tab.dataset.os));
+  });
+
+  heroQuickCopyBtn.addEventListener('click', async () => {
+    const os = detectOs();
+    const cmd = OS_COPY[os].cmd;
+    const shellName = os === 'mac' ? 'macOS 终端' : 'Windows PowerShell';
+    try {
+      await navigator.clipboard.writeText(cmd);
+      heroQuickCopyLabel.textContent = '已复制，去终端粘贴回车';
+      heroQuickTip.hidden = false;
+      heroQuickTip.textContent = `已复制命令，打开 ${shellName} 粘贴回车即可（${cmd}）`;
+      setTimeout(() => {
+        syncHeroByDetectedOs(os);
+      }, 2400);
+    } catch {
+      document.getElementById('install')?.scrollIntoView({ behavior: 'smooth' });
+    }
   });
 
   copyCmdBtn.addEventListener('click', async () => {

@@ -589,11 +589,13 @@ textarea {
   gap: 8px;
   min-height: 44px;
   padding: 10px 22px;
+  border: 0;
   border-radius: 999px;
   background: var(--accent);
   color: #ffffff;
   font-size: 15px;
   font-weight: 600;
+  cursor: pointer;
   box-shadow: 0 8px 26px rgba(29, 155, 240, 0.26);
   transition: filter 180ms var(--ease), transform 140ms var(--ease);
 }
@@ -644,6 +646,46 @@ textarea {
 .hero-source-link:hover,
 .hero-source-link:focus-visible {
   color: var(--fg);
+}
+
+.hero-helper {
+  margin: 14px 0 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.hero-helper a {
+  color: var(--fg);
+  opacity: 0.86;
+  transition: color 160ms var(--ease), opacity 160ms var(--ease);
+}
+
+.hero-helper a:hover,
+.hero-helper a:focus-visible {
+  color: var(--accent);
+  opacity: 1;
+}
+
+.hero-quick-tip {
+  margin: 12px auto 0;
+  max-width: 720px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(29, 155, 240, 0.32);
+  background: rgba(29, 155, 240, 0.08);
+  color: #cfe4ff;
+  font-size: 13px;
+  text-align: center;
+}
+
+.hero-quick-tip code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  color: #ffffff;
 }
 
 /* Sections */

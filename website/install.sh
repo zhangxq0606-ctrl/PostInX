@@ -14,7 +14,7 @@ for cmd in curl unzip; do
 done
 
 if [[ "$(uname -s)" == "Darwin" && "$(uname -m)" != "arm64" ]]; then
-  echo "Warning: PostInX macOS package is built for Apple Silicon (arm64); current arch is $(uname -m)." >&2
+  echo "Notice: native CLI binary is built for Apple Silicon (arm64); on $(uname -m) Mac you can still use extension API Key mode or build native-host locally." >&2
 fi
 
 TMP_DIR="$(mktemp -d)"

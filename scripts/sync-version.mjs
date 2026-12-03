@@ -57,7 +57,8 @@ async function syncAll(ver) {
   const webHtml = await readText('website/index.html');
   const nextHtml = webHtml
     .replace(/v\d+\.\d+\.\d+/g, `v${ver}`)
-    .replace(/(\/dl\/v)\d+\.\d+\.\d+\//g, `$1${ver}/`);
+    .replace(/(\/dl\/v)\d+\.\d+\.\d+\//g, `$1${ver}/`)
+    .replace(/(styles\.css|app\.js)\?v=\d+\.\d+\.\d+/g, `$1?v=${ver}`);
   await writeText('website/index.html', nextHtml);
 
   const webJs = await readText('website/app.js');
@@ -112,8 +113,12 @@ async function checkAll(expectedTag) {
 
   const escaped = base.replace(/\./g, '\\.');
   const staleHtmlRegex = new RegExp(`v(?!${escaped})\\d+\\.\\d+\\.\\d+`);
-  const htmlHasAll = webHtml.includes(`v${base}`) && !staleHtmlRegex.test(webHtml);
-  checks.push(['website/index.html', htmlHasAll, htmlHasAll ? base : 'stale version found']);
+  const htmlHasAll =
+    webHtml.includes(`v${base}`) &&
+    webHtml.includes(`styles.css?v=${base}`) &&
+    webHtml.includes(`app.js?v=${base}`) &&
+    !staleHtmlRegex.test(webHtml);
+  checks.push(['website/index.html', htmlHasAll, htmlHasAll ? base : 'stale or mismatched version']);
 
   const readmeMatch = readme.match(/v(\d+\.\d+\.\d+)/);
   checks.push(['README.md', readmeMatch?.[1] === base, readmeMatch?.[1]]);
