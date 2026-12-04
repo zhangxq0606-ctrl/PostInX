@@ -3,11 +3,53 @@ use std::collections::HashSet;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
-use std::time::Duration;
+use std::sync::{Mutex, OnceLock};
+use std::time::{Duration, Instant};
 use tokio::process::{Child, Command};
 
 #[cfg(windows)]
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+const DISCOVERY_CACHE_TTL: Duration = Duration::from_secs(30);
+
+fn search_dirs_cache() -> &'static Mutex<Option<(Instant, Vec<PathBuf>)>> {
+    static CACHE: OnceLock<Mutex<Option<(Instant, Vec<PathBuf>)>>> = OnceLock::new();
+    CACHE.get_or_init(|| Mutex::new(None))
+}
+
+fn proxy_cache() -> &'static Mutex<Option<(Instant, Option<String>)>> {
+    static CACHE: OnceLock<Mutex<Option<(Instant, Option<String>)>>> = OnceLock::new();
+    CACHE.get_or_init(|| Mutex::new(None))
+}
+
+fn cached_search_dirs() -> Vec<PathBuf> {
+    if let Ok(guard) = search_dirs_cache().lock() {
+        if let Some((at, dirs)) = guard.as_ref() {
+            if at.elapsed() < DISCOVERY_CACHE_TTL {
+                return dirs.clone();
+            }
+        }
+    }
+    let dirs = search_dirs();
+    if let Ok(mut guard) = search_dirs_cache().lock() {
+        *guard = Some((Instant::now(), dirs.clone()));
+    }
+    dirs
+}
+
+fn cached_system_proxy() -> Option<String> {
+    if let Ok(guard) = proxy_cache().lock() {
+        if let Some((at, proxy)) = guard.as_ref() {
+            if at.elapsed() < DISCOVERY_CACHE_TTL {
+                return proxy.clone();
+            }
+        }
+    }
+    let proxy = detect_system_proxy();
+    if let Ok(mut guard) = proxy_cache().lock() {
+        *guard = Some((Instant::now(), proxy.clone()));
+    }
+    proxy
+}
 
 fn search_dirs() -> Vec<PathBuf> {
     let mut dirs_list: Vec<PathBuf> = std::env::var_os("PATH")
@@ -64,7 +106,7 @@ fn search_dirs() -> Vec<PathBuf> {
 }
 
 pub fn build_child_path() -> OsString {
-    std::env::join_paths(search_dirs()).unwrap_or_default()
+    std::env::join_paths(cached_search_dirs()).unwrap_or_default()
 }
 
 pub fn find_cli_binary(kind: CliKind) -> Option<PathBuf> {
@@ -78,7 +120,7 @@ pub fn find_cli_binary(kind: CliKind) -> Option<PathBuf> {
         vec![exe.to_string()]
     };
 
-    for dir in search_dirs() {
+    for dir in cached_search_dirs() {
         for name in &candidates {
             let path = dir.join(name);
             if path.is_file() {
@@ -245,7 +287,7 @@ pub fn build_isolated_command(path: &Path, args: &[&str]) -> Command {
         cmd.process_group(0);
     }
 
-    if let Some(proxy) = detect_system_proxy() {
+    if let Some(proxy) = cached_system_proxy() {
         cmd.env("HTTP_PROXY", &proxy).env("HTTPS_PROXY", &proxy);
     }
 

@@ -60,6 +60,17 @@ fn spawn_stdout_writer() -> mpsc::UnboundedSender<OutgoingMessage> {
                     Ok(bytes) => {
                         if let Err(err) = framing::write_frame(&mut lock, &bytes) {
                             eprintln!("[sayonx-host] stdout write failed: {err}");
+                            if bytes.len() >= framing::MAX_HOST_MESSAGE_BYTES {
+                                let fallback = OutgoingMessage::Error {
+                                    request_id: msg.request_id().to_string(),
+                                    message: "返回内容超出 1 MB 通信上限，请缩短输入或更换模型后重试".to_string(),
+                                };
+                                if let Ok(err_bytes) = serde_json::to_vec(&fallback) {
+                                    let _ = framing::write_frame(&mut lock, &err_bytes);
+                                }
+                            } else {
+                                break;
+                            }
                         }
                     }
                     Err(err) => {
@@ -142,12 +153,12 @@ async fn main() {
                     IncomingMessage::Warm {
                         request_id,
                         provider,
-                        model: _,
+                        model,
                     } => {
                         let pool = Arc::clone(&pool);
                         let out = out_tx.clone();
                         tokio::spawn(async move {
-                            let ok = pool.warm(provider).await.is_ok();
+                            let ok = pool.warm(provider, model.as_deref()).await.is_ok();
                             let _ = out.send(OutgoingMessage::WarmResult {
                                 request_id,
                                 provider,

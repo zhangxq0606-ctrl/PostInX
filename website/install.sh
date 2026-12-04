@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-VERSION="${SAYONX_VERSION:-v0.3.0}"
+VERSION="${SAYONX_VERSION:-v0.4.0}"
 REPO="zhangxq0606-ctrl/SayOnX"
 ASSET="sayonx-macos-arm64.zip"
 INSTALL_DIR="${SAYONX_INSTALL_DIR:-$HOME/.sayonx}"

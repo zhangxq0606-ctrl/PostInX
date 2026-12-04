@@ -8,9 +8,16 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
+struct PrewarmedAcpSession {
+    session_id: String,
+    session_meta: Value,
+    model: Option<String>,
+}
+
 pub struct AcpSession {
     kind: CliKind,
     rpc: Arc<RpcTransport>,
+    prewarmed: tokio::sync::Mutex<Option<PrewarmedAcpSession>>,
 }
 
 fn ensure_agy_agent_config(sandbox_dir: &Path) {
@@ -86,7 +93,66 @@ impl AcpSession {
         .await
         .map_err(|e| friendly_acp_error(kind, e))?;
 
-        Ok(Self { kind, rpc })
+        Ok(Self {
+            kind,
+            rpc,
+            prewarmed: tokio::sync::Mutex::new(None),
+        })
+    }
+
+    async fn apply_model(
+        &self,
+        session_id: &str,
+        session_meta: &Value,
+        target_model: &str,
+    ) -> Result<()> {
+        let config_id = find_model_config_id(session_meta).unwrap_or_else(|| "model".to_string());
+        self.rpc
+            .call(
+                "session/set_config_option",
+                json!({
+                    "sessionId": session_id,
+                    "configId": config_id,
+                    "value": target_model
+                }),
+                Duration::from_secs(15),
+            )
+            .await
+            .map_err(|e| friendly_acp_error(self.kind, e))?;
+        Ok(())
+    }
+
+    pub async fn warm(&self, model: Option<&str>) -> Result<()> {
+        let normalized_model = model
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(str::to_string);
+
+        let existing = self.prewarmed.lock().await.take();
+        let (session_id, session_meta, applied_model) = match existing {
+            Some(pre) if pre.model == normalized_model => {
+                *self.prewarmed.lock().await = Some(pre);
+                return Ok(());
+            }
+            Some(pre) => (pre.session_id, pre.session_meta, pre.model),
+            None => {
+                let (sid, meta) = self.new_session().await?;
+                (sid, meta, None)
+            }
+        };
+
+        if let Some(target_model) = normalized_model.as_deref() {
+            if applied_model.as_deref() != Some(target_model) {
+                self.apply_model(&session_id, &session_meta, target_model).await?;
+            }
+        }
+
+        *self.prewarmed.lock().await = Some(PrewarmedAcpSession {
+            session_id,
+            session_meta,
+            model: normalized_model,
+        });
+        Ok(())
     }
 
     async fn new_session(&self) -> Result<(String, Value)> {
@@ -112,8 +178,17 @@ impl AcpSession {
     }
 
     pub async fn list_models(&self) -> Result<Vec<ModelInfo>> {
-        let (_session_id, res) = self.new_session().await?;
-        Ok(parse_acp_models(&res))
+        let (session_id, res) = self.new_session().await?;
+        let models = parse_acp_models(&res);
+        let mut slot = self.prewarmed.lock().await;
+        if slot.is_none() {
+            *slot = Some(PrewarmedAcpSession {
+                session_id,
+                session_meta: res,
+                model: None,
+            });
+        }
+        Ok(models)
     }
 
     pub async fn ask(
@@ -125,22 +200,24 @@ impl AcpSession {
         mut on_delta: impl FnMut(&str),
     ) -> Result<String> {
         self.rpc.drain_events().await;
-        let (session_id, session_meta) = self.new_session().await?;
+        let normalized_model = model
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(str::to_string);
 
-        if let Some(target_model) = model.filter(|s| !s.trim().is_empty()) {
-            let config_id = find_model_config_id(&session_meta).unwrap_or_else(|| "model".to_string());
-            self.rpc
-                .call(
-                    "session/set_config_option",
-                    json!({
-                        "sessionId": session_id,
-                        "configId": config_id,
-                        "value": target_model
-                    }),
-                    Duration::from_secs(15),
-                )
-                .await
-                .map_err(|e| friendly_acp_error(self.kind, e))?;
+        let pre = self.prewarmed.lock().await.take();
+        let (session_id, session_meta, pre_model) = match pre {
+            Some(p) => (p.session_id, p.session_meta, p.model),
+            None => {
+                let (sid, meta) = self.new_session().await?;
+                (sid, meta, None)
+            }
+        };
+
+        if let Some(target_model) = normalized_model.as_deref() {
+            if pre_model.as_deref() != Some(target_model) {
+                self.apply_model(&session_id, &session_meta, target_model).await?;
+            }
         }
 
         let combined_prompt = format!("{system}\n\n---\n\n{user}");

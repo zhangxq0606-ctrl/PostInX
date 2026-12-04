@@ -28,6 +28,16 @@ impl DriverSession {
         }
     }
 
+    async fn warm(&self, model: Option<&str>) -> Result<()> {
+        match self {
+            Self::Codex(s) => {
+                s.warm(model).await;
+                Ok(())
+            }
+            Self::Acp(s) => s.warm(model).await,
+        }
+    }
+
     async fn list_models(&self) -> Result<Vec<ModelInfo>> {
         match self {
             Self::Codex(s) => s.list_models().await,
@@ -154,13 +164,11 @@ impl SessionPool {
         res
     }
 
-    pub async fn warm(&self, kind: CliKind) -> Result<()> {
-        if self.idle.lock().await.contains_key(&kind) {
-            return Ok(());
-        }
+    pub async fn warm(&self, kind: CliKind, model: Option<&str>) -> Result<()> {
         let session = self.acquire(kind).await?;
-        self.release(kind, session, true).await;
-        Ok(())
+        let res = session.warm(model).await;
+        self.release(kind, session, res.is_ok()).await;
+        res
     }
 
     pub async fn translate(
@@ -190,9 +198,12 @@ impl SessionPool {
             let mut active = self.active.lock().await;
             all.extend(active.drain(..));
         }
-        let futures: Vec<_> = all.iter().map(|s| s.shutdown()).collect();
-        for f in futures {
-            f.await;
+        let mut join_set = tokio::task::JoinSet::new();
+        for sess in all {
+            join_set.spawn(async move {
+                sess.shutdown().await;
+            });
         }
+        while join_set.join_next().await.is_some() {}
     }
 }

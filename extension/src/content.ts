@@ -1,5 +1,6 @@
 import {
   cleanReplyContextLines,
+  estimateXPostLength,
   hasTranslatableText,
   isLikelyChinesePost,
   normalizeForCompare,
@@ -27,6 +28,7 @@ interface EditorSession {
   state: 'idle' | 'streaming' | 'translated';
   originalText: string;
   translatedText: string;
+  userModifiedTranslated: boolean;
   userEditedDuringStream: boolean;
   isProgrammaticWrite: boolean;
   activePort: chrome.runtime.Port | null;
@@ -34,6 +36,7 @@ interface EditorSession {
   bar: HTMLElement | null;
   lastStreamRenderAt: number;
   streamTimer: number | null;
+  streamAccumulated: string;
   pendingStreamText: string | null;
 }
 
@@ -44,6 +47,7 @@ const pendingBridgeAcks = new Map<string, (ack: BridgeAckDetail) => void>();
 
 let seq = 0;
 let shortcutEnabled = true;
+let cachedIsPremium = false;
 let toastEl: HTMLElement | null = null;
 let toastTimer: number | null = null;
 
@@ -93,20 +97,17 @@ function writeViaBridge(
 ): Promise<BridgeAckDetail> {
   const rid = nextId('rid');
   ed.setAttribute('data-xtr-ed', rid);
-  session.isProgrammaticWrite = true;
 
   return new Promise<BridgeAckDetail>((resolve) => {
     const timeout = window.setTimeout(() => {
       if (pendingBridgeAcks.delete(rid)) {
         ed.removeAttribute('data-xtr-ed');
-        session.isProgrammaticWrite = false;
         resolve({ rid, ok: false, err: '页面编辑器响应超时' });
       }
     }, 2000);
 
     pendingBridgeAcks.set(rid, (ack) => {
       window.clearTimeout(timeout);
-      session.isProgrammaticWrite = false;
       resolve(ack);
     });
 
@@ -117,7 +118,14 @@ function writeViaBridge(
       text,
       backupIfMissing,
     };
-    document.dispatchEvent(new CustomEvent('xtr:write', { detail: JSON.stringify(detail) }));
+
+    // Bridge executes DOM writes and InputEvent dispatch synchronously within dispatchEvent.
+    session.isProgrammaticWrite = true;
+    try {
+      document.dispatchEvent(new CustomEvent('xtr:write', { detail: JSON.stringify(detail) }));
+    } finally {
+      session.isProgrammaticWrite = false;
+    }
   });
 }
 
@@ -209,21 +217,76 @@ function sendButtonOf(ed: HTMLElement): HTMLButtonElement | null {
   return comp ? findSubmitButton(comp) : null;
 }
 
-function extractReplyContextInfo(ed: HTMLElement): { context: string; isOriginalChinese: boolean } {
+function extractReplyContextInfo(ed: HTMLElement): {
+  context: string;
+  isOriginalChinese: boolean;
+  contextKind: 'reply' | 'quote';
+} {
   const sendBtn = sendButtonOf(ed);
-  if (!sendBtn || !REPLY_LABEL_RE.test((sendBtn.textContent ?? '').trim())) {
-    return { context: '', isOriginalChinese: false };
-  }
-
   const comp = composerOf(ed);
-  if (!comp) {
-    return { context: '', isOriginalChinese: false };
+  if (!sendBtn || !comp) {
+    return { context: '', isOriginalChinese: false, contextKind: 'reply' };
   }
 
+  const isReply = REPLY_LABEL_RE.test((sendBtn.textContent ?? '').trim());
   const dialog = comp.closest<HTMLElement>('[role="dialog"]');
+
+  if (!isReply) {
+    // Quote Post modal: extract quoted post card inside the dialog/form (not the editor itself).
+    const quoteRoot = dialog ?? comp;
+    const quotedTweetEl = Array.from(quoteRoot.querySelectorAll<HTMLElement>('[data-testid="tweetText"]')).find(
+      (el) => !ed.contains(el) && !el.contains(ed),
+    );
+    if (quotedTweetEl) {
+      const text = stripZeroWidthForWrite(quotedTweetEl.innerText || quotedTweetEl.textContent || '')
+        .trim()
+        .slice(0, 800);
+      return {
+        context: text,
+        isOriginalChinese: Boolean(text) && isLikelyChinesePost(text),
+        contextKind: 'quote',
+      };
+    }
+
+    if (!dialog) {
+      return { context: '', isOriginalChinese: false, contextKind: 'quote' };
+    }
+
+    const qLines: string[] = [];
+    const qWalker = document.createTreeWalker(quoteRoot, NodeFilter.SHOW_TEXT, {
+      acceptNode(node) {
+        const parent = node.parentElement;
+        if (!parent || ed.contains(parent) || parent.contains(ed)) {
+          return NodeFilter.FILTER_REJECT;
+        }
+        if (parent.closest('[data-xtr], svg, script, style, button')) {
+          return NodeFilter.FILTER_REJECT;
+        }
+        // Quoted card sits after the composer input inside the modal
+        if (!(ed.compareDocumentPosition(parent) & Node.DOCUMENT_POSITION_FOLLOWING)) {
+          return NodeFilter.FILTER_REJECT;
+        }
+        return (node.nodeValue ?? '').trim() ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP;
+      },
+    });
+    let qNode: Node | null;
+    while ((qNode = qWalker.nextNode())) {
+      if (qNode.nodeValue) {
+        qLines.push(qNode.nodeValue);
+      }
+    }
+    const cleanedQuote = cleanReplyContextLines(qLines);
+    return {
+      context: cleanedQuote.context,
+      isOriginalChinese:
+        !cleanedQuote.wasAutoTranslated && Boolean(cleanedQuote.context) && isLikelyChinesePost(cleanedQuote.context),
+      contextKind: 'quote',
+    };
+  }
+
   const scope = dialog ?? document.querySelector<HTMLElement>('main');
   if (!scope) {
-    return { context: '', isOriginalChinese: false };
+    return { context: '', isOriginalChinese: false, contextKind: 'reply' };
   }
 
   // Legacy Draft.js selector first
@@ -233,7 +296,7 @@ function extractReplyContextInfo(ed: HTMLElement): { context: string; isOriginal
   if (legacyTweets.length > 0) {
     const target = legacyTweets[legacyTweets.length - 1];
     const text = stripZeroWidthForWrite(target.innerText || target.textContent || '').trim().slice(0, 800);
-    return { context: text, isOriginalChinese: isLikelyChinesePost(text) };
+    return { context: text, isOriginalChinese: isLikelyChinesePost(text), contextKind: 'reply' };
   }
 
   // For inline reply outside a modal, restrict scope to the nearest preceding <article> to avoid scooping feed tweets
@@ -245,7 +308,7 @@ function extractReplyContextInfo(ed: HTMLElement): { context: string; isOriginal
     walkRoot = precedingArticles[precedingArticles.length - 1] ?? null;
   }
   if (!walkRoot) {
-    return { context: '', isOriginalChinese: false };
+    return { context: '', isOriginalChinese: false, contextKind: 'reply' };
   }
 
   // New XDS modal/inline reply layout: collect readable text nodes preceding `comp`
@@ -286,6 +349,7 @@ function extractReplyContextInfo(ed: HTMLElement): { context: string; isOriginal
   return {
     context,
     isOriginalChinese: !wasAutoTranslated && Boolean(context) && isLikelyChinesePost(context),
+    contextKind: 'reply',
   };
 }
 
@@ -327,6 +391,7 @@ function getOrCreateSession(ed: HTMLElement): EditorSession {
     state: 'idle',
     originalText: '',
     translatedText: '',
+    userModifiedTranslated: false,
     userEditedDuringStream: false,
     isProgrammaticWrite: false,
     activePort: null,
@@ -334,6 +399,7 @@ function getOrCreateSession(ed: HTMLElement): EditorSession {
     bar: null,
     lastStreamRenderAt: 0,
     streamTimer: null,
+    streamAccumulated: '',
     pendingStreamText: null,
   };
   sessions.set(ed, session);
@@ -345,12 +411,22 @@ function getOrCreateSession(ed: HTMLElement): EditorSession {
     if (session.state === 'streaming') {
       session.userEditedDuringStream = true;
       cancelStreaming(ed, session, '检测到手动输入，已中止转换');
-    } else if (session.state === 'translated' && !hasTranslatableText(readEditorText(ed))) {
-      session.state = 'idle';
-      session.originalText = '';
-      session.translatedText = '';
-      clearBackup(session.backupKey);
-      renderBar(ed, session);
+    } else if (session.state === 'translated') {
+      const current = readEditorText(ed);
+      if (!hasTranslatableText(current)) {
+        session.state = 'idle';
+        session.originalText = '';
+        session.translatedText = '';
+        session.userModifiedTranslated = false;
+        clearBackup(session.backupKey);
+        renderBar(ed, session);
+      } else {
+        const modified = normalizeForCompare(current) !== normalizeForCompare(session.translatedText);
+        if (modified !== session.userModifiedTranslated) {
+          session.userModifiedTranslated = modified;
+          renderBar(ed, session);
+        }
+      }
     }
   };
 
@@ -365,6 +441,7 @@ function cancelStreaming(ed: HTMLElement, session: EditorSession, notice?: strin
     session.streamTimer = null;
   }
   session.pendingStreamText = null;
+  session.streamAccumulated = '';
   if (session.activePort && session.activeRequestId) {
     const cancelMsg: TranslatePortRequest = {
       type: 'cancel',
@@ -424,10 +501,17 @@ async function startTranslation(ed: HTMLElement, fromRegenerate = false): Promis
   }
 
   const currentText = readEditorText(ed);
-  const sourceText = fromRegenerate && session.originalText ? session.originalText : currentText;
+  const isPolish = Boolean(fromRegenerate && session.userModifiedTranslated && hasTranslatableText(currentText));
+  const isRegenerate = Boolean(fromRegenerate && !isPolish && session.originalText);
+  const previousTranslation = isRegenerate ? session.translatedText : '';
+  const sourceText = isPolish
+    ? currentText
+    : fromRegenerate && session.originalText
+      ? session.originalText
+      : currentText;
 
   if (!hasTranslatableText(sourceText)) {
-    showToast('请先输入要转换的中文内容', 'info', 2200);
+    showToast('请先输入要转换的草稿内容', 'info', 2200);
     return;
   }
 
@@ -439,7 +523,9 @@ async function startTranslation(ed: HTMLElement, fromRegenerate = false): Promis
   if (!fromRegenerate) {
     session.originalText = sourceText;
   }
+  session.userModifiedTranslated = false;
   session.userEditedDuringStream = false;
+  session.streamAccumulated = '';
   session.state = 'streaming';
   renderBar(ed, session);
 
@@ -478,7 +564,8 @@ async function startTranslation(ed: HTMLElement, fromRegenerate = false): Promis
     }
 
     if (msg.type === 'delta') {
-      scheduleStreamWrite(ed, session, msg.text);
+      session.streamAccumulated = stripZeroWidthForWrite(session.streamAccumulated + msg.text);
+      scheduleStreamWrite(ed, session, session.streamAccumulated);
       return;
     }
 
@@ -488,6 +575,7 @@ async function startTranslation(ed: HTMLElement, fromRegenerate = false): Promis
         session.streamTimer = null;
       }
       session.pendingStreamText = null;
+      session.streamAccumulated = '';
       session.activePort = null;
       session.activeRequestId = null;
       try {
@@ -498,6 +586,7 @@ async function startTranslation(ed: HTMLElement, fromRegenerate = false): Promis
 
       const finalText = stripZeroWidthForWrite(msg.text);
       session.translatedText = finalText;
+      session.userModifiedTranslated = false;
 
       const commitAck = await writeViaBridge(ed, session, 'commit', finalText, false);
       const matched = commitAck.ok && (await waitForEditorMatch(ed, finalText));
@@ -516,9 +605,13 @@ async function startTranslation(ed: HTMLElement, fromRegenerate = false): Promis
       renderBar(ed, session);
 
       const sendBtn = sendButtonOf(ed);
-      if (sendBtn && !isSendEnabled(sendBtn)) {
-        const prefix = msg.notice ? `${msg.notice}；` : '';
-        showToast(`${prefix}英文已填入，发送按钮当前不可用（可能超出字数限制），请检查后手动发送`, 'info', 4500);
+      const weightedLen = estimateXPostLength(finalText);
+      const overBy = !cachedIsPremium && weightedLen > 280 ? weightedLen - 280 : 0;
+      const prefix = msg.notice ? `${msg.notice}；` : '';
+      if (overBy > 0) {
+        showToast(`${prefix}已填入，当前超出 280 字上限 ${overBy} 字（可点重写或手动精简）`, 'info', 4500);
+      } else if (sendBtn && !isSendEnabled(sendBtn)) {
+        showToast(`${prefix}英文已填入，发送按钮当前不可用，请检查后手动发送`, 'info', 4200);
       } else if (msg.notice) {
         showToast(msg.notice, 'info', 3800);
       }
@@ -531,6 +624,7 @@ async function startTranslation(ed: HTMLElement, fromRegenerate = false): Promis
         session.streamTimer = null;
       }
       session.pendingStreamText = null;
+      session.streamAccumulated = '';
       session.activePort = null;
       session.activeRequestId = null;
       try {
@@ -563,6 +657,10 @@ async function startTranslation(ed: HTMLElement, fromRegenerate = false): Promis
     requestId,
     text: sourceText,
     replyContext: replyInfo.context || undefined,
+    contextKind: replyInfo.context ? replyInfo.contextKind : undefined,
+    isPolish: isPolish || undefined,
+    isRegenerate: isRegenerate || undefined,
+    previousTranslation: previousTranslation || undefined,
   };
   try {
     port.postMessage(req);
@@ -592,6 +690,7 @@ async function restoreOriginal(ed: HTMLElement): Promise<void> {
   }
   session.state = 'idle';
   session.translatedText = '';
+  session.userModifiedTranslated = false;
   renderBar(ed, session);
 }
 
@@ -622,11 +721,13 @@ function renderBar(ed: HTMLElement, session: EditorSession): void {
   }
 
   if (session.state === 'translated') {
+    const restoreWrap = document.createElement('div');
+    restoreWrap.className = 'xtr-restore-wrap';
+
     const restoreBtn = document.createElement('button');
     restoreBtn.type = 'button';
     restoreBtn.className = 'xtr-btn xtr-btn--secondary';
     restoreBtn.textContent = '还原中文';
-    restoreBtn.title = '无损恢复原中文草稿';
     restoreBtn.addEventListener('mousedown', (e) => e.preventDefault());
     restoreBtn.addEventListener('click', (e) => {
       e.preventDefault();
@@ -634,11 +735,37 @@ function renderBar(ed: HTMLElement, session: EditorSession): void {
       void restoreOriginal(ed);
     });
 
+    const previewPop = document.createElement('div');
+    previewPop.className = 'xtr-preview-pop';
+    previewPop.setAttribute('role', 'tooltip');
+
+    const popHead = document.createElement('div');
+    popHead.className = 'xtr-preview-head';
+    const headLabel = document.createElement('span');
+    headLabel.textContent = '原中文草稿';
+    popHead.appendChild(headLabel);
+    if (shortcutEnabled) {
+      const kbd = document.createElement('span');
+      kbd.className = 'xtr-preview-kbd';
+      kbd.textContent = 'Alt+R';
+      popHead.appendChild(kbd);
+    }
+
+    const popBody = document.createElement('div');
+    popBody.className = 'xtr-preview-body';
+    const trimmedOrig = session.originalText.trim();
+    popBody.textContent = trimmedOrig.length > 140 ? `${trimmedOrig.slice(0, 140)}…` : trimmedOrig;
+
+    previewPop.append(popHead, popBody);
+    restoreWrap.append(restoreBtn, previewPop);
+
     const regenBtn = document.createElement('button');
     regenBtn.type = 'button';
     regenBtn.className = 'xtr-btn xtr-btn--ghost';
-    regenBtn.textContent = '重写';
-    regenBtn.title = '按原中文重新生成一版英文';
+    regenBtn.textContent = session.userModifiedTranslated ? '润色当前' : '重写';
+    regenBtn.title = session.userModifiedTranslated
+      ? '基于你手动修改后的英文继续润色'
+      : '按原中文重新生成一版英文';
     regenBtn.addEventListener('mousedown', (e) => e.preventDefault());
     regenBtn.addEventListener('click', (e) => {
       e.preventDefault();
@@ -646,7 +773,7 @@ function renderBar(ed: HTMLElement, session: EditorSession): void {
       void startTranslation(ed, true);
     });
 
-    bar.append(restoreBtn, regenBtn);
+    bar.append(restoreWrap, regenBtn);
     return;
   }
 
@@ -769,6 +896,12 @@ function scanComposers(): void {
   for (const bar of mountedBars) {
     const owner = barOwner.get(bar);
     if (!owner || !owner.isConnected || !bar.isConnected) {
+      if (owner) {
+        const ownerSession = sessions.get(owner);
+        if (ownerSession) {
+          clearBackup(ownerSession.backupKey);
+        }
+      }
       bar.remove();
       mountedBars.delete(bar);
     }
@@ -791,16 +924,44 @@ function scheduleScan(): void {
   }, 50);
 }
 
+function hasRelevantElementMutation(list: NodeList): boolean {
+  for (const node of list) {
+    if (node.nodeType === Node.ELEMENT_NODE && !(node as HTMLElement).closest?.('[data-xtr]')) {
+      return true;
+    }
+  }
+  return false;
+}
+
 const observer = new MutationObserver((mutations) => {
   for (const m of mutations) {
     const target = m.target as HTMLElement | null;
     if (target && target.closest?.('[data-xtr]')) {
       continue;
     }
-    scheduleScan();
-    break;
+    if (hasRelevantElementMutation(m.addedNodes) || hasRelevantElementMutation(m.removedNodes)) {
+      scheduleScan();
+      break;
+    }
   }
 });
+
+document.addEventListener(
+  'submit',
+  (e) => {
+    const form = e.target as HTMLElement | null;
+    if (!form) {
+      return;
+    }
+    for (const ed of editorsIn(form)) {
+      const s = sessions.get(ed);
+      if (s) {
+        clearBackup(s.backupKey);
+      }
+    }
+  },
+  true,
+);
 
 window.addEventListener(
   'keydown',
@@ -808,7 +969,10 @@ window.addEventListener(
     if (!shortcutEnabled || e.isComposing) {
       return;
     }
-    if (!(e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.code === 'KeyT')) {
+    if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) {
+      return;
+    }
+    if (e.code !== 'KeyT' && e.code !== 'KeyR') {
       return;
     }
     const active = document.activeElement as HTMLElement | null;
@@ -816,9 +980,17 @@ window.addEventListener(
     if (!ed || !isTweetEditor(ed)) {
       return;
     }
+    const currentSession = getOrCreateSession(ed);
+    if (e.code === 'KeyR') {
+      if (currentSession.state === 'translated' && currentSession.originalText) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        void restoreOriginal(ed);
+      }
+      return;
+    }
     e.preventDefault();
     e.stopImmediatePropagation();
-    const currentSession = getOrCreateSession(ed);
     void startTranslation(ed, currentSession.state === 'translated');
   },
   true,
@@ -826,6 +998,7 @@ window.addEventListener(
 
 void loadSettings().then((s) => {
   shortcutEnabled = s.shortcutEnabled;
+  cachedIsPremium = s.isPremium;
 });
 
 chrome.storage.onChanged.addListener((changes, areaName) => {
@@ -833,9 +1006,15 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
     return;
   }
   const updated = changes['sayonx_settings_v1']?.newValue as
-    | { shortcutEnabled?: boolean }
+    | { shortcutEnabled?: boolean; isPremium?: boolean }
     | undefined;
-  if (updated && typeof updated.shortcutEnabled === 'boolean') {
+  if (!updated) {
+    return;
+  }
+  if (typeof updated.isPremium === 'boolean') {
+    cachedIsPremium = updated.isPremium;
+  }
+  if (typeof updated.shortcutEnabled === 'boolean') {
     shortcutEnabled = updated.shortcutEnabled;
     scanComposers();
   }

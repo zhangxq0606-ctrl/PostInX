@@ -49,11 +49,16 @@ const statusBanner = document.getElementById('status-banner') as HTMLElement;
 const testBtn = document.getElementById('test-btn') as HTMLButtonElement;
 const saveBtn = document.getElementById('save-btn') as HTMLButtonElement;
 
+const DETECT_CACHE_KEY = 'sayonx_cli_detect_cache_v1';
+const DETECT_CACHE_TTL_MS = 60_000;
+
 let currentMode: BackendMode = 'native';
 let selectedCli: NativeProvider = 'codex';
 let isPremium = false;
 let detectedMap = new Map<NativeProvider, CliStatus>();
 let hasDetectedCli = false;
+let lastWarmedProvider: NativeProvider | null = null;
+let lastWarmedModel = '';
 
 function cliDisplayName(kind: NativeProvider): string {
   if (kind === 'codex') return 'Codex';
@@ -210,20 +215,63 @@ function updateModeUi(mode: BackendMode): void {
   }
 }
 
-async function runCliDetection(): Promise<void> {
+function applyDetectedClis(clis: CliStatus[]): void {
+  hasDetectedCli = true;
+  detectedMap = new Map(clis.map((c) => [c.kind, c]));
+  renderCliOptions();
+  const cur = detectedMap.get(selectedCli);
+  if (cur && !cur.installed) {
+    setBanner(`未检测到 ${cliDisplayName(selectedCli)}，请点选其他可用 CLI`, 'warn');
+  } else {
+    setBanner(null);
+  }
+}
+
+async function readDetectCache(): Promise<CliStatus[] | null> {
+  try {
+    const store = chrome.storage?.session;
+    if (!store) {
+      return null;
+    }
+    const res = await store.get([DETECT_CACHE_KEY]);
+    const entry = res[DETECT_CACHE_KEY] as { at?: number; clis?: CliStatus[] } | undefined;
+    if (entry && typeof entry.at === 'number' && Array.isArray(entry.clis)) {
+      if (Date.now() - entry.at < DETECT_CACHE_TTL_MS) {
+        return entry.clis;
+      }
+    }
+  } catch {
+    // Ignore session storage unavailability
+  }
+  return null;
+}
+
+async function writeDetectCache(clis: CliStatus[]): Promise<void> {
+  try {
+    const store = chrome.storage?.session;
+    if (store) {
+      await store.set({ [DETECT_CACHE_KEY]: { at: Date.now(), clis } });
+    }
+  } catch {
+    // Ignore session storage errors
+  }
+}
+
+async function runCliDetection(forceRefresh = false): Promise<void> {
+  if (!forceRefresh) {
+    const cached = await readDetectCache();
+    if (cached) {
+      applyDetectedClis(cached);
+      return;
+    }
+  }
+
   detectCliBtn.disabled = true;
   detectCliBtn.textContent = '检测中...';
   try {
     const clis = await sendPopupMessage<CliStatus[]>({ type: 'detect_native' });
-    hasDetectedCli = true;
-    detectedMap = new Map(clis.map((c) => [c.kind, c]));
-    renderCliOptions();
-    const cur = detectedMap.get(selectedCli);
-    if (cur && !cur.installed) {
-      setBanner(`未检测到 ${cliDisplayName(selectedCli)}，请点选其他可用 CLI`, 'warn');
-    } else {
-      setBanner(null);
-    }
+    applyDetectedClis(clis);
+    void writeDetectCache(clis);
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     setBanner(formatActionableError(msg), 'error');
@@ -244,7 +292,7 @@ modeApiBtn.addEventListener('click', () => {
   void savePatch({ mode: 'api' }, false);
 });
 
-detectCliBtn.addEventListener('click', () => void runCliDetection());
+detectCliBtn.addEventListener('click', () => void runCliDetection(true));
 
 loadModelsBtn.addEventListener('click', async () => {
   loadModelsBtn.disabled = true;
@@ -315,7 +363,11 @@ saveBtn.addEventListener('click', async () => {
   saveBtn.disabled = true;
   try {
     const saved = await savePatch(collectDraftSettings(), true);
-    if (saved.mode === 'native') {
+    const nativeChanged =
+      saved.nativeProvider !== lastWarmedProvider || saved.nativeModel !== lastWarmedModel;
+    if (saved.mode === 'native' && nativeChanged) {
+      lastWarmedProvider = saved.nativeProvider;
+      lastWarmedModel = saved.nativeModel;
       void sendPopupMessage({
         type: 'warm_native',
         provider: saved.nativeProvider,
@@ -370,6 +422,8 @@ renderCliOptions();
 void sendPopupMessage<Settings>({ type: 'get_settings' })
   .then((s) => {
     selectedCli = s.nativeProvider;
+    lastWarmedProvider = s.nativeProvider;
+    lastWarmedModel = s.nativeModel;
     apiBaseUrlInput.value = s.apiBaseUrl;
     apiKeyInput.value = s.apiKey;
     apiModelInput.value = s.apiModel;

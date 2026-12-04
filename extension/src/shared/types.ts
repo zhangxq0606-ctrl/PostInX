@@ -32,6 +32,10 @@ export type TranslatePortRequest =
       requestId: string;
       text: string;
       replyContext?: string;
+      contextKind?: 'reply' | 'quote';
+      isPolish?: boolean;
+      isRegenerate?: boolean;
+      previousTranslation?: string;
     }
   | {
       type: 'cancel';

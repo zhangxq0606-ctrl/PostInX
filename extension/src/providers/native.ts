@@ -19,12 +19,15 @@ interface OneShotPending {
   timer: ReturnType<typeof setTimeout>;
 }
 
+const STREAM_IDLE_TIMEOUT_MS = 100_000;
+
 interface StreamPending {
   accumulated: string;
   provider: NativeProvider;
-  onDelta: (accumulated: string) => void;
+  onDelta: (chunk: string) => void;
   resolve: (finalText: string) => void;
   reject: (err: Error) => void;
+  resetWatchdog: () => void;
 }
 
 let port: chrome.runtime.Port | null = null;
@@ -96,8 +99,12 @@ function ensurePort(): chrome.runtime.Port {
     }
 
     if (msg.type === 'delta') {
+      stream.resetWatchdog();
       stream.accumulated += msg.chunk;
-      stream.onDelta(stripZeroWidthForWrite(stream.accumulated));
+      const cleanChunk = stripZeroWidthForWrite(msg.chunk);
+      if (cleanChunk) {
+        stream.onDelta(cleanChunk);
+      }
     } else if (msg.type === 'done') {
       streams.delete(msg.requestId);
       const finalText = cleanModelOutput(msg.text || stream.accumulated);
@@ -171,14 +178,22 @@ export interface StreamNativeParams {
   settings: Settings;
   text: string;
   replyContext?: string;
+  contextKind?: 'reply' | 'quote';
+  isPolish?: boolean;
+  isRegenerate?: boolean;
+  previousTranslation?: string;
   signal: AbortSignal;
-  onDelta: (accumulated: string) => void;
+  onDelta: (chunk: string) => void;
 }
 
 export function streamNativeTranslation({
   settings,
   text,
   replyContext,
+  contextKind = 'reply',
+  isPolish = false,
+  isRegenerate = false,
+  previousTranslation,
   signal,
   onDelta,
 }: StreamNativeParams): Promise<string> {
@@ -188,11 +203,35 @@ export function streamNativeTranslation({
 
   const requestId = nextReqId();
   const activePort = ensurePort();
-  const system = buildSystemPrompt(settings.isPremium);
-  const prompt = buildUserPrompt(text, replyContext);
+  const system = buildSystemPrompt(settings.isPremium, isPolish, isRegenerate);
+  const prompt = buildUserPrompt(text, replyContext, contextKind, previousTranslation);
 
   return new Promise<string>((resolve, reject) => {
+    let watchdog: ReturnType<typeof setTimeout> | null = null;
+    const clearWatchdog = () => {
+      if (watchdog !== null) {
+        clearTimeout(watchdog);
+        watchdog = null;
+      }
+    };
+    const resetWatchdog = () => {
+      clearWatchdog();
+      watchdog = setTimeout(() => {
+        if (!streams.delete(requestId)) {
+          return;
+        }
+        signal.removeEventListener('abort', onAbort);
+        try {
+          activePort.postMessage({ type: 'cancel', requestId });
+        } catch {
+          // Ignore port error during timeout
+        }
+        reject(new Error('本机 CLI 响应超时，请重试'));
+      }, STREAM_IDLE_TIMEOUT_MS);
+    };
+
     const onAbort = () => {
+      clearWatchdog();
       streams.delete(requestId);
       try {
         activePort.postMessage({ type: 'cancel', requestId });
@@ -203,16 +242,20 @@ export function streamNativeTranslation({
     };
 
     signal.addEventListener('abort', onAbort, { once: true });
+    resetWatchdog();
 
     streams.set(requestId, {
       accumulated: '',
       provider: settings.nativeProvider,
       onDelta,
+      resetWatchdog,
       resolve: (finalText) => {
+        clearWatchdog();
         signal.removeEventListener('abort', onAbort);
         resolve(finalText);
       },
       reject: (err) => {
+        clearWatchdog();
         signal.removeEventListener('abort', onAbort);
         reject(err);
       },
@@ -228,6 +271,7 @@ export function streamNativeTranslation({
         prompt,
       });
     } catch (err) {
+      clearWatchdog();
       streams.delete(requestId);
       signal.removeEventListener('abort', onAbort);
       reject(err instanceof Error ? err : new Error(String(err)));

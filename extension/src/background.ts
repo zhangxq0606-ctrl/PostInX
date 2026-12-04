@@ -55,15 +55,32 @@ chrome.runtime.onConnect.addListener((port) => {
     safePost({ type: 'started', requestId: msg.requestId });
 
     try {
-      const settings = await loadSettings();
-      const onDelta = (accumulated: string) => {
+      let settings = await loadSettings();
+      const onDelta = (chunk: string) => {
         if (!controller.signal.aborted) {
-          safePost({ type: 'delta', requestId: msg.requestId, text: accumulated });
+          safePost({ type: 'delta', requestId: msg.requestId, text: chunk });
         }
       };
 
       let finalText: string;
       let notice: string | undefined;
+
+      // Cold-start auto-detection: if API mode has no Key yet, check if a ready local CLI exists.
+      if (settings.mode === 'api' && !settings.apiKey.trim()) {
+        try {
+          const clis = await detectNativeClis();
+          const preferredOrder = ['codex', 'opencode', 'antigravity'] as const;
+          const readyCli = preferredOrder
+            .map((k) => clis.find((c) => c.kind === k))
+            .find((c) => c && c.installed && c.login === 'ready');
+          if (readyCli) {
+            settings = await saveSettings({ mode: 'native', nativeProvider: readyCli.kind });
+            notice = `未配置 API Key，已自动切用本机 ${providerDisplayName(readyCli.kind)}`;
+          }
+        } catch {
+          // Local host not installed; fall through to standard API Key prompt
+        }
+      }
 
       if (settings.mode === 'native') {
         try {
@@ -71,6 +88,10 @@ chrome.runtime.onConnect.addListener((port) => {
             settings,
             text: msg.text,
             replyContext: msg.replyContext,
+            contextKind: msg.contextKind,
+            isPolish: msg.isPolish,
+            isRegenerate: msg.isRegenerate,
+            previousTranslation: msg.previousTranslation,
             signal: controller.signal,
             onDelta,
           });
@@ -86,6 +107,10 @@ chrome.runtime.onConnect.addListener((port) => {
             settings,
             text: msg.text,
             replyContext: msg.replyContext,
+            contextKind: msg.contextKind,
+            isPolish: msg.isPolish,
+            isRegenerate: msg.isRegenerate,
+            previousTranslation: msg.previousTranslation,
             signal: controller.signal,
             onDelta,
           });
@@ -96,6 +121,10 @@ chrome.runtime.onConnect.addListener((port) => {
           settings,
           text: msg.text,
           replyContext: msg.replyContext,
+          contextKind: msg.contextKind,
+          isPolish: msg.isPolish,
+          isRegenerate: msg.isRegenerate,
+          previousTranslation: msg.previousTranslation,
           signal: controller.signal,
           onDelta,
         });

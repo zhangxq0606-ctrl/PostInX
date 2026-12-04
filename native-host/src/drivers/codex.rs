@@ -79,6 +79,10 @@ impl CodexSession {
         Some(picked)
     }
 
+    pub async fn warm(&self, model: Option<&str>) {
+        let _ = self.resolve_model(model).await;
+    }
+
     pub async fn list_models(&self) -> Result<Vec<ModelInfo>> {
         let res = self
             .rpc
@@ -252,6 +256,15 @@ impl CodexSession {
                     }
                 }
                 "error" => {
+                    let event_turn_id = params
+                        .get("turnId")
+                        .and_then(|v| v.as_str())
+                        .or_else(|| params.pointer("/turn/id").and_then(|v| v.as_str()));
+                    if let Some(tid) = event_turn_id {
+                        if tid != turn_id {
+                            continue;
+                        }
+                    }
                     let msg = params["error"]["message"]
                         .as_str()
                         .or_else(|| params["message"].as_str())

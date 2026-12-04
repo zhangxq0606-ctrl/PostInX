@@ -81,24 +81,33 @@ export interface StreamOpenAiParams {
   settings: Settings;
   text: string;
   replyContext?: string;
+  contextKind?: 'reply' | 'quote';
+  isPolish?: boolean;
+  isRegenerate?: boolean;
+  previousTranslation?: string;
   signal: AbortSignal;
-  onDelta: (accumulated: string) => void;
+  onDelta: (chunk: string) => void;
 }
 
 export async function streamOpenAiTranslation({
   settings,
   text,
   replyContext,
+  contextKind = 'reply',
+  isPolish = false,
+  isRegenerate = false,
+  previousTranslation,
   signal,
   onDelta,
 }: StreamOpenAiParams): Promise<string> {
   if (!settings.apiKey.trim()) {
-    throw new Error('请先点击右上角扩展图标，填入 API Key（如 DeepSeek）');
+    throw new Error('请先点击右上角扩展图标，填入 API Key（如 DeepSeek）或切换本机 CLI');
   }
   const url = resolveChatCompletionsUrl(settings.apiBaseUrl);
   const model = settings.apiModel.trim() || 'deepseek-flash';
-  const system = buildSystemPrompt(settings.isPremium);
-  const userPrompt = buildUserPrompt(text, replyContext);
+  const system = buildSystemPrompt(settings.isPremium, isPolish, isRegenerate);
+  const userPrompt = buildUserPrompt(text, replyContext, contextKind, previousTranslation);
+  const temperature = isRegenerate && !isPolish ? 0.8 : 0.55;
 
   const response = await fetch(url, {
     method: 'POST',
@@ -109,7 +118,7 @@ export async function streamOpenAiTranslation({
     body: JSON.stringify({
       model,
       stream: true,
-      temperature: 0.4,
+      temperature,
       messages: [
         { role: 'system', content: system },
         { role: 'user', content: userPrompt },
@@ -158,7 +167,10 @@ export async function streamOpenAiTranslation({
       }
       if (item.kind === 'delta') {
         accumulated += item.text;
-        onDelta(stripZeroWidthForWrite(accumulated));
+        const cleanChunk = stripZeroWidthForWrite(item.text);
+        if (cleanChunk) {
+          onDelta(cleanChunk);
+        }
       }
     }
   }
@@ -171,6 +183,10 @@ export async function streamOpenAiTranslation({
       }
       if (item.kind === 'delta') {
         accumulated += item.text;
+        const cleanChunk = stripZeroWidthForWrite(item.text);
+        if (cleanChunk) {
+          onDelta(cleanChunk);
+        }
       }
     }
   }

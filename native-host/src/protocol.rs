@@ -72,7 +72,6 @@ pub enum IncomingMessage {
         #[serde(rename = "requestId")]
         request_id: String,
         provider: CliKind,
-        #[allow(dead_code)]
         model: Option<String>,
     },
     Translate {
@@ -128,4 +127,18 @@ pub enum OutgoingMessage {
         request_id: String,
         message: String,
     },
+}
+
+impl OutgoingMessage {
+    pub fn request_id(&self) -> &str {
+        match self {
+            OutgoingMessage::Pong { request_id }
+            | OutgoingMessage::DetectResult { request_id, .. }
+            | OutgoingMessage::ModelsResult { request_id, .. }
+            | OutgoingMessage::WarmResult { request_id, .. }
+            | OutgoingMessage::Delta { request_id, .. }
+            | OutgoingMessage::Done { request_id, .. }
+            | OutgoingMessage::Error { request_id, .. } => request_id,
+        }
+    }
 }
