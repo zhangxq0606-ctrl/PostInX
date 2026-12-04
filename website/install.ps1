@@ -1,7 +1,7 @@
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 
-$Version = if ($env:SAYONX_VERSION) { $env:SAYONX_VERSION } else { 'v0.2.0' }
+$Version = if ($env:SAYONX_VERSION) { $env:SAYONX_VERSION } else { 'v0.3.0' }
 $Repo = 'zhangxq0606-ctrl/SayOnX'
 $Asset = 'sayonx-win-x64.zip'
 $InstallDir = if ($env:SAYONX_INSTALL_DIR) { $env:SAYONX_INSTALL_DIR } else { Join-Path $env:LOCALAPPDATA 'SayOnX' }

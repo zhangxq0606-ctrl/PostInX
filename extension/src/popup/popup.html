@@ -10,21 +10,40 @@
   <main class="panel">
     <header class="header">
       <div class="header-main">
-        <h1 class="title">SayOnX</h1>
-        <span class="subtitle">中文草稿 → 地道英文</span>
+        <svg class="brand-logo" viewBox="0 0 128 128" fill="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="sayonx-popup-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#28ABFA" />
+              <stop offset="100%" stop-color="#0E7BD0" />
+            </linearGradient>
+          </defs>
+          <rect x="4" y="4" width="120" height="120" rx="26" fill="url(#sayonx-popup-bg)" />
+          <rect x="5" y="5" width="118" height="118" rx="25" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="2" />
+          <path d="M36 28H92C100.8 28 108 35.2 108 44V76C108 84.8 100.8 92 92 92H50L31 105V91.2C24.5 89.2 20 83.2 20 76V44C20 35.2 27.2 28 36 28Z" fill="#FFFFFF" />
+          <path d="M68.2 57.5L83.6 39.6H80L66.6 55.1L56 39.6H43.6L59.8 63.1L43.6 81.9H47.2L61.4 65.5L72.7 81.9H85.1L68.2 57.5ZM63.2 63.3L61.5 60.9L48.6 42.4H54.2L64.6 57.4L66.3 59.8L80 79.3H74.4L63.2 63.3Z" fill="#0F1419" />
+          <path d="M98 16L100.6 22.4L107 25L100.6 27.6L98 34L95.4 27.6L89 25L95.4 22.4L98 16Z" fill="#FFE066" />
+        </svg>
+        <div class="title-wrap">
+          <h1 class="title">SayOnX</h1>
+          <span class="subtitle-tag">中 → 英</span>
+        </div>
       </div>
-      <span class="badge">v0.2.0</span>
+      <span class="badge">v0.3.0</span>
     </header>
 
-    <section class="card stack-sm">
+    <section class="surface stack-sm">
       <div class="segmented" role="tablist" aria-label="转换引擎">
-        <button type="button" class="seg-btn" id="mode-native" role="tab" data-mode="native">本机 CLI 额度</button>
-        <button type="button" class="seg-btn" id="mode-api" role="tab" data-mode="api">API Key 直连</button>
+        <button type="button" class="seg-btn" id="mode-native" role="tab" data-mode="native">
+          <span class="seg-dot" aria-hidden="true"></span><span>本机 CLI</span>
+        </button>
+        <button type="button" class="seg-btn" id="mode-api" role="tab" data-mode="api">
+          <span class="seg-dot" aria-hidden="true"></span><span>API Key</span>
+        </button>
       </div>
 
       <div id="native-panel" class="stack-sm">
         <div class="label-row">
-          <span class="label">选择本机 CLI（点选即用）</span>
+          <span class="label">本机 CLI</span>
           <button type="button" class="link-btn" id="detect-cli-btn">重检</button>
         </div>
 
@@ -32,14 +51,14 @@
 
         <div class="field">
           <div class="label-row">
-            <label for="native-model">模型（留空使用 CLI 默认）</label>
+            <label for="native-model">模型</label>
             <button type="button" class="link-btn" id="load-models-btn">读取列表</button>
           </div>
           <input
             id="native-model"
             list="native-model-list"
             type="text"
-            placeholder="默认模型（可输入或点右侧箭头选择）"
+            placeholder="默认模型（留空）"
             spellcheck="false"
             autocomplete="off"
           />
@@ -51,52 +70,52 @@
         <div class="field">
           <div class="label-row">
             <label for="api-base-url">接口地址</label>
-            <button type="button" class="link-btn" id="preset-deepseek">填入 DeepSeek</button>
+            <button type="button" class="link-btn" id="preset-deepseek">DeepSeek</button>
           </div>
           <input id="api-base-url" type="url" placeholder="https://api.deepseek.com" spellcheck="false" />
         </div>
 
         <div class="field">
           <div class="label-row">
-            <label for="api-key">API Key（仅存本机）</label>
+            <label for="api-key">API Key</label>
             <button type="button" class="link-btn" id="toggle-key">显示</button>
           </div>
-          <input id="api-key" type="password" placeholder="sk-..." autocomplete="off" spellcheck="false" />
+          <input id="api-key" type="password" placeholder="sk-...（仅存本机）" autocomplete="off" spellcheck="false" />
         </div>
 
         <div class="field">
-          <label for="api-model">模型名称</label>
+          <label for="api-model">模型</label>
           <input id="api-model" type="text" placeholder="deepseek-flash" spellcheck="false" />
         </div>
       </div>
     </section>
 
-    <section class="card stack-sm">
+    <section class="surface toggle-surface">
       <label class="toggle-row" for="fallback-api">
-        <div>
-          <div class="row-title">CLI 失败时自动切 API 兜底</div>
-          <div class="row-desc" id="fallback-desc">需先填入 API Key 才可生效</div>
-        </div>
+        <span class="row-title">
+          <span>失败切 API 兜底</span>
+          <span class="inline-hint" id="fallback-desc">· 需配 Key</span>
+        </span>
         <input type="checkbox" id="fallback-api" class="switch" />
       </label>
 
       <div class="divider"></div>
 
-      <label class="toggle-row" for="is-premium">
-        <div>
-          <div class="row-title">X 蓝标 Premium 账号</div>
-          <div class="row-desc" id="account-desc">关闭：尽量精简至 280 字内</div>
+      <div class="toggle-row toggle-row--static">
+        <span class="row-title">字数上限</span>
+        <div class="mini-segmented" role="radiogroup" aria-label="字数上限">
+          <button type="button" class="mini-seg-btn" id="limit-280" role="radio" aria-checked="true" data-premium="false">280 字</button>
+          <button type="button" class="mini-seg-btn" id="limit-unlimited" role="radio" aria-checked="false" data-premium="true">不限·蓝标</button>
         </div>
-        <input type="checkbox" id="is-premium" class="switch" />
-      </label>
+      </div>
 
       <div class="divider"></div>
 
       <label class="toggle-row" for="shortcut-enabled">
-        <div>
-          <div class="row-title">Alt + T 快捷键</div>
-          <div class="row-desc">输入框聚焦时快速触发转换</div>
-        </div>
+        <span class="row-title">
+          <span class="kbd-group" aria-hidden="true"><kbd class="kbd">Alt</kbd><span>+</span><kbd class="kbd">T</kbd></span>
+          <span>快捷转换</span>
+        </span>
         <input type="checkbox" id="shortcut-enabled" class="switch" />
       </label>
     </section>
@@ -104,7 +123,7 @@
     <div class="banner hidden" id="status-banner" role="status" aria-live="polite"></div>
 
     <div class="actions">
-      <button type="button" class="btn btn--secondary" id="test-btn">预热并测试</button>
+      <button type="button" class="btn btn--secondary" id="test-btn">预热测试</button>
       <button type="button" class="btn btn--primary" id="save-btn">保存设置</button>
     </div>
   </main>

@@ -42,8 +42,8 @@ const presetDeepSeekBtn = document.getElementById('preset-deepseek') as HTMLButt
 const toggleKeyBtn = document.getElementById('toggle-key') as HTMLButtonElement;
 const fallbackApiInput = document.getElementById('fallback-api') as HTMLInputElement;
 const fallbackDesc = document.getElementById('fallback-desc') as HTMLElement;
-const isPremiumInput = document.getElementById('is-premium') as HTMLInputElement;
-const accountDesc = document.getElementById('account-desc') as HTMLElement;
+const limit280Btn = document.getElementById('limit-280') as HTMLButtonElement;
+const limitUnlimitedBtn = document.getElementById('limit-unlimited') as HTMLButtonElement;
 const shortcutInput = document.getElementById('shortcut-enabled') as HTMLInputElement;
 const statusBanner = document.getElementById('status-banner') as HTMLElement;
 const testBtn = document.getElementById('test-btn') as HTMLButtonElement;
@@ -51,6 +51,7 @@ const saveBtn = document.getElementById('save-btn') as HTMLButtonElement;
 
 let currentMode: BackendMode = 'native';
 let selectedCli: NativeProvider = 'codex';
+let isPremium = false;
 let detectedMap = new Map<NativeProvider, CliStatus>();
 let hasDetectedCli = false;
 
@@ -58,6 +59,14 @@ function cliDisplayName(kind: NativeProvider): string {
   if (kind === 'codex') return 'Codex';
   if (kind === 'antigravity') return 'Antigravity';
   return 'OpenCode';
+}
+
+function formatCliVersion(raw: string): string {
+  return raw
+    .trim()
+    .replace(/^(?:codex-cli|codex|opencode|antigravity|agy)\s+/i, '')
+    .replace(/^v(?=\d)/i, '')
+    .slice(0, 18);
 }
 
 function setBanner(text: string | null, tone: 'info' | 'ok' | 'warn' | 'error' = 'info'): void {
@@ -74,22 +83,23 @@ function setBanner(text: string | null, tone: 'info' | 'ok' | 'warn' | 'error' =
 function formatActionableError(raw: string): string {
   const lower = raw.toLowerCase();
   if (lower.includes('free usage limit')) {
-    return '当前免费模型额度已用完，请换一个可用模型、切到 Codex，或开启上方 API 兜底';
+    return '免费模型额度已用完，请换模型、切 Codex 或开启 API 兜底';
   }
   if (raw.includes('Authentication required') || raw.includes('未登录')) {
-    return `${cliDisplayName(selectedCli)} 尚未登录，请在终端登录后重试，或先切换其他可用 CLI`;
+    return `${cliDisplayName(selectedCli)} 未登录，请在终端登录后重试或切换其他 CLI`;
   }
   return raw;
 }
 
 function updateToggleDescs(): void {
   const hasKey = apiKeyInput.value.trim().length > 0;
-  fallbackDesc.textContent = hasKey
-    ? '遇到额度耗尽或 CLI 未登录时无缝切 API Key'
-    : '需先在「API Key 直连」填好密钥才可生效';
-  accountDesc.textContent = isPremiumInput.checked
-    ? '开启：不限制推文字符数'
-    : '关闭：尽量精简至 280 字内（不吞核心意思）';
+  fallbackDesc.textContent = hasKey ? '· 已配 Key' : '· 需配 Key';
+}
+
+function updatePremiumUi(next: boolean): void {
+  isPremium = next;
+  limit280Btn.setAttribute('aria-checked', String(!isPremium));
+  limitUnlimitedBtn.setAttribute('aria-checked', String(isPremium));
 }
 
 function collectDraftSettings(): Settings {
@@ -101,7 +111,7 @@ function collectDraftSettings(): Settings {
     nativeProvider: selectedCli,
     nativeModel: nativeModelInput.value.trim(),
     fallbackToApi: fallbackApiInput.checked,
-    isPremium: isPremiumInput.checked,
+    isPremium,
     shortcutEnabled: shortcutInput.checked,
   };
 }
@@ -119,42 +129,51 @@ function renderCliOptions(): void {
     const left = document.createElement('div');
     left.className = 'cli-left';
 
-    const radio = document.createElement('span');
-    radio.className = 'cli-radio';
+    const led = document.createElement('span');
+    led.className = 'cli-led';
 
     const nameEl = document.createElement('span');
     nameEl.className = 'cli-name';
     nameEl.textContent = cliDisplayName(kind);
 
-    left.append(radio, nameEl);
+    left.append(led, nameEl);
 
     if (status?.version) {
-      const verEl = document.createElement('span');
-      verEl.className = 'cli-ver';
-      verEl.textContent = status.version.replace(/^codex-cli\s+/i, '').slice(0, 14);
-      left.appendChild(verEl);
+      const formattedVer = formatCliVersion(status.version);
+      if (formattedVer) {
+        const verEl = document.createElement('span');
+        verEl.className = 'cli-ver';
+        verEl.textContent = formattedVer;
+        left.appendChild(verEl);
+      }
     }
 
-    const pill = document.createElement('span');
-    pill.className = 'cli-pill';
+    const statusEl = document.createElement('span');
+    statusEl.className = 'cli-status';
+    const dot = document.createElement('span');
+    dot.className = 'cli-dot';
+    const statusText = document.createElement('span');
+
     if (!status) {
-      pill.textContent = hasDetectedCli ? '未知' : '待检测';
-      pill.classList.add('cli-pill--muted');
+      statusText.textContent = hasDetectedCli ? 'N/A' : 'SCAN';
+      statusEl.classList.add('cli-status--muted');
     } else if (!status.installed) {
-      pill.textContent = '未安装';
-      pill.classList.add('cli-pill--muted');
+      statusText.textContent = 'OFF';
+      statusEl.classList.add('cli-status--muted');
     } else if (status.login === 'ready') {
-      pill.textContent = '已就绪';
-      pill.classList.add('cli-pill--ok');
+      statusText.textContent = 'READY';
+      statusEl.classList.add('cli-status--ok');
     } else if (status.login === 'needsLogin') {
-      pill.textContent = '需登录';
-      pill.classList.add('cli-pill--err');
+      statusText.textContent = 'LOGIN';
+      statusEl.classList.add('cli-status--err');
     } else {
-      pill.textContent = '待调用验证';
-      pill.classList.add('cli-pill--warn');
+      statusText.textContent = 'VERIFY';
+      statusEl.classList.add('cli-status--warn');
     }
 
-    btn.append(left, pill);
+    statusEl.append(dot, statusText);
+    btn.append(left, statusEl);
+
     btn.addEventListener('click', () => {
       if (selectedCli === kind) {
         return;
@@ -173,7 +192,7 @@ function renderCliOptions(): void {
 async function savePatch(patch: Partial<Settings>, announce = true): Promise<Settings> {
   const saved = await sendPopupMessage<Settings>({ type: 'save_settings', patch });
   if (announce) {
-    setBanner('设置已保存', 'ok');
+    setBanner('SAVED // 设置已保存', 'ok');
   }
   return saved;
 }
@@ -184,7 +203,7 @@ function updateModeUi(mode: BackendMode): void {
   modeApiBtn.setAttribute('aria-selected', String(mode === 'api'));
   nativePanel.classList.toggle('hidden', mode !== 'native');
   apiPanel.classList.toggle('hidden', mode !== 'api');
-  testBtn.textContent = mode === 'native' ? '预热并测试' : '测试连接';
+  testBtn.textContent = mode === 'native' ? '预热测试' : '测试连接';
 
   if (mode === 'native' && !hasDetectedCli) {
     void runCliDetection();
@@ -201,7 +220,7 @@ async function runCliDetection(): Promise<void> {
     renderCliOptions();
     const cur = detectedMap.get(selectedCli);
     if (cur && !cur.installed) {
-      setBanner(`本机未检测到 ${cliDisplayName(selectedCli)}，请点选其他可用 CLI`, 'warn');
+      setBanner(`未检测到 ${cliDisplayName(selectedCli)}，请点选其他可用 CLI`, 'warn');
     } else {
       setBanner(null);
     }
@@ -230,7 +249,7 @@ detectCliBtn.addEventListener('click', () => void runCliDetection());
 loadModelsBtn.addEventListener('click', async () => {
   loadModelsBtn.disabled = true;
   loadModelsBtn.textContent = '读取中...';
-  setBanner(`正在读取 ${cliDisplayName(selectedCli)} 模型列表...`, 'info');
+  setBanner(`正在读取 ${cliDisplayName(selectedCli)} 模型...`, 'info');
   try {
     const models = await sendPopupMessage<NativeModelInfo[]>({
       type: 'list_native_models',
@@ -243,7 +262,7 @@ loadModelsBtn.addEventListener('click', async () => {
       opt.label = m.label === m.id ? m.id : m.label;
       nativeModelList.appendChild(opt);
     }
-    setBanner(`已加载 ${models.length} 个模型，点击上方输入框右侧箭头即可选择`, 'ok');
+    setBanner(`OK // 已加载 ${models.length} 个模型，点击输入框右侧选择`, 'ok');
     nativeModelInput.focus();
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
@@ -257,7 +276,7 @@ loadModelsBtn.addEventListener('click', async () => {
 presetDeepSeekBtn.addEventListener('click', () => {
   apiBaseUrlInput.value = 'https://api.deepseek.com';
   apiModelInput.value = 'deepseek-flash';
-  setBanner('已填入 DeepSeek 默认接口与模型，填入密钥后点「测试连接」', 'info');
+  setBanner('已填入 DeepSeek，填好 Key 后点「测试连接」', 'info');
 });
 
 toggleKeyBtn.addEventListener('click', () => {
@@ -268,17 +287,27 @@ toggleKeyBtn.addEventListener('click', () => {
 
 apiKeyInput.addEventListener('input', updateToggleDescs);
 
-for (const el of [fallbackApiInput, isPremiumInput, shortcutInput]) {
+for (const el of [fallbackApiInput, shortcutInput]) {
   el.addEventListener('change', () => {
     updateToggleDescs();
     void savePatch(
       {
         fallbackToApi: fallbackApiInput.checked,
-        isPremium: isPremiumInput.checked,
         shortcutEnabled: shortcutInput.checked,
       },
       false,
     );
+  });
+}
+
+for (const btn of [limit280Btn, limitUnlimitedBtn]) {
+  btn.addEventListener('click', () => {
+    const next = btn.dataset.premium === 'true';
+    if (next === isPremium) {
+      return;
+    }
+    updatePremiumUi(next);
+    void savePatch({ isPremium }, false);
   });
 }
 
@@ -316,7 +345,7 @@ testBtn.addEventListener('click', async () => {
         throw new Error(`${cliDisplayName(draft.nativeProvider)} 预热失败，请确认本机已安装并登录`);
       }
       await savePatch(draft, false);
-      setBanner(`${cliDisplayName(draft.nativeProvider)} 已预热就绪，配置已保存`, 'ok');
+      setBanner(`OK // ${cliDisplayName(draft.nativeProvider)} 已预热并保存`, 'ok');
       return;
     }
 
@@ -327,12 +356,12 @@ testBtn.addEventListener('click', async () => {
       settings: draft,
     });
     await savePatch(draft, false);
-    setBanner(`连接成功（${res.model} · ${res.latencyMs}ms），配置已自动保存`, 'ok');
+    setBanner(`OK // ${res.model} · ${res.latencyMs}ms（已保存）`, 'ok');
   } catch (err) {
     setBanner(formatActionableError(err instanceof Error ? err.message : String(err)), 'error');
   } finally {
     testBtn.disabled = false;
-    testBtn.textContent = currentMode === 'native' ? '预热并测试' : '测试连接';
+    testBtn.textContent = currentMode === 'native' ? '预热测试' : '测试连接';
   }
 });
 
@@ -346,7 +375,7 @@ void sendPopupMessage<Settings>({ type: 'get_settings' })
     apiModelInput.value = s.apiModel;
     nativeModelInput.value = s.nativeModel;
     fallbackApiInput.checked = s.fallbackToApi;
-    isPremiumInput.checked = s.isPremium;
+    updatePremiumUi(s.isPremium);
     shortcutInput.checked = s.shortcutEnabled;
     updateToggleDescs();
     renderCliOptions();
